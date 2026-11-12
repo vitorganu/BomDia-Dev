@@ -1,0 +1,13 @@
+import django.db.models.deletion
+from django.db import migrations, models
+
+
+class Migration(migrations.Migration):
+    initial = True
+    dependencies = []
+    operations = [
+        migrations.CreateModel(name="Fonte", fields=[("id", models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name="ID")), ("nome", models.CharField(max_length=120, unique=True)), ("url", models.URLField(max_length=500)), ("tipo", models.CharField(choices=[("rss", "RSS"), ("api", "API"), ("manual", "Manual")], max_length=10)), ("idioma", models.CharField(default="pt-BR", max_length=10)), ("termos_verificados", models.BooleanField(default=False)), ("ativa", models.BooleanField(default=True)), ("criada_em", models.DateTimeField(auto_now_add=True))], options={"verbose_name": "fonte", "verbose_name_plural": "fontes", "ordering": ["nome"]}),
+        migrations.CreateModel(name="Tag", fields=[("id", models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name="ID")), ("nome", models.CharField(max_length=50, unique=True)), ("slug", models.SlugField(max_length=60, unique=True))], options={"verbose_name": "tag", "verbose_name_plural": "tags", "ordering": ["nome"]}),
+        migrations.CreateModel(name="ItemConteudo", fields=[("id", models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name="ID")), ("tipo", models.CharField(choices=[("noticia", "Notícia"), ("artigo", "Artigo")], max_length=10)), ("titulo_original", models.CharField(max_length=300)), ("titulo_pt", models.CharField(blank=True, max_length=300)), ("resumo_original", models.CharField(blank=True, max_length=300)), ("resumo_pt", models.CharField(blank=True, max_length=300)), ("idioma_original", models.CharField(default="pt-BR", max_length=10)), ("traduzido", models.BooleanField(default=False)), ("autor", models.CharField(blank=True, max_length=160)), ("url_original", models.URLField(max_length=1000, unique=True)), ("publicado_em", models.DateTimeField()), ("coletado_em", models.DateTimeField(auto_now_add=True)), ("relevancia", models.PositiveIntegerField(default=0)), ("publicado", models.BooleanField(default=True)), ("fonte", models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name="itens", to="conteudo.fonte")), ("tags", models.ManyToManyField(blank=True, related_name="itens", to="conteudo.tag"))], options={"verbose_name": "item de conteúdo", "verbose_name_plural": "itens de conteúdo", "ordering": ["-publicado_em", "-id"]}),
+        migrations.AddIndex(model_name="itemconteudo", index=models.Index(fields=["tipo", "publicado", "-publicado_em"], name="item_tipo_pub_data_idx")),
+    ]
