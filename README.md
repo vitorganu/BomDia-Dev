@@ -1,6 +1,6 @@
 Bom Dia, Dev
 
-Mostrar imagem
+[Mostrar imagem](https://img.shields.io/badge/licen%C3%A7a-MIT-green.svg)
 
 Notícias, artigos, vagas e eventos do mundo da tecnologia, em português do Brasil, atualizados todo dia de manhã. Projeto de código aberto, gratuito, sem assinatura e sem anúncios.
 
