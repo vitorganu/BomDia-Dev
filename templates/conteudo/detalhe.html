@@ -1,0 +1,1 @@
+{% extends 'base.html' %}{% block conteudo %}<article><h1>{{ item.titulo_pt|default:item.titulo_original }}</h1><p>{{ item.autor_exibicao }} · {{ item.fonte.nome }}</p><p>{{ item.resumo_pt|default:item.resumo_original }}</p><a href="{{ item.url_original }}">Ler na fonte original</a></article>{% endblock %}

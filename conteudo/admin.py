@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Fonte, ItemConteudo, Tag
+from .models import Categoria, Fonte, ItemConteudo, PalavraChave
 
 
 @admin.register(Fonte)
@@ -14,7 +14,8 @@ class ItemConteudoAdmin(admin.ModelAdmin):
     list_display = ("titulo_pt", "tipo", "fonte", "publicado_em", "relevancia", "publicado")
     list_filter = ("tipo", "publicado", "fonte", "traduzido")
     search_fields = ("titulo_original", "titulo_pt", "autor")
-    filter_horizontal = ("tags",)
+    filter_horizontal = ("categorias",)
 
 
-admin.site.register(Tag)
+admin.site.register(Categoria)
+admin.site.register(PalavraChave)

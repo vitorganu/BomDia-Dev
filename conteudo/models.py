@@ -24,17 +24,31 @@ class Fonte(models.Model):
         return self.nome
 
 
-class Tag(models.Model):
+class Categoria(models.Model):
     nome = models.CharField(max_length=50, unique=True)
     slug = models.SlugField(max_length=60, unique=True)
+    ordem = models.PositiveSmallIntegerField(default=0)
 
     class Meta:
-        ordering = ["nome"]
-        verbose_name = "tag"
-        verbose_name_plural = "tags"
+        ordering = ["ordem", "nome"]
+        verbose_name = "categoria"
+        verbose_name_plural = "categorias"
 
     def __str__(self):
         return self.nome
+
+
+class PalavraChave(models.Model):
+    palavra = models.CharField(max_length=80, unique=True)
+    categoria = models.ForeignKey(Categoria, on_delete=models.CASCADE, related_name="palavras_chave")
+
+    class Meta:
+        ordering = ["palavra"]
+        verbose_name = "palavra-chave"
+        verbose_name_plural = "palavras-chave"
+
+    def __str__(self):
+        return self.palavra
 
 
 class ItemConteudo(models.Model):
@@ -55,7 +69,7 @@ class ItemConteudo(models.Model):
     publicado_em = models.DateTimeField()
     coletado_em = models.DateTimeField(auto_now_add=True)
     relevancia = models.PositiveIntegerField(default=0)
-    tags = models.ManyToManyField(Tag, blank=True, related_name="itens")
+    categorias = models.ManyToManyField(Categoria, blank=True, related_name="itens")
     publicado = models.BooleanField(default=True)
 
     class Meta:
