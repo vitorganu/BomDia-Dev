@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 from datetime import datetime
+from typing import Optional
 
 
 @dataclass
@@ -14,6 +15,12 @@ class ItemColetado:
     autor: str = ""
     resumo_original: str = ""
     relevancia: int = 0
+    tipo: str = "artigo"
+    idioma_original: str = "pt-BR"
+    titulo_pt: str = ""
+    resumo_pt: str = ""
+    traduzido: bool = False
+    categorias: Optional[list] = None
 
 
 class ColetorBase:

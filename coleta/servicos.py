@@ -1,8 +1,12 @@
-"""Orquestra coleta TabNews, filtros, seleção e persistência."""
+"""Orquestra coleta, filtro, seleção, tradução e persistência."""
+from collections import defaultdict
+
 from conteudo.models import Fonte, ItemConteudo
+from coleta.coletores.hackernews import ColetorHackerNews
 from coleta.coletores.tabnews import ColetorTabNews, url_http_valida
 from coleta.filtros import categorias_do_item
 from coleta.selecao import selecionar
+from coleta.traducao import traduzir
 
 
 def salvar_itens(itens, fonte):
@@ -12,13 +16,16 @@ def salvar_itens(itens, fonte):
             continue
         item, criado = ItemConteudo.objects.get_or_create(
             url_original=coletado.url_original[:1000],
-            defaults={"tipo": ItemConteudo.Tipo.ARTIGO,
-                      "titulo_original": coletado.titulo_original[:300], "titulo_pt": "",
-                      "resumo_original": coletado.resumo_original[:300], "resumo_pt": "",
-                      "idioma_original": "pt-BR", "traduzido": False,
-                      "autor": coletado.autor[:160], "fonte": fonte,
-                      "publicado_em": coletado.publicado_em,
-                      "relevancia": max(0, coletado.relevancia)},
+            defaults={"tipo": coletado.tipo,
+                "titulo_original": coletado.titulo_original[:300],
+                "titulo_pt": coletado.titulo_pt[:300],
+                "resumo_original": coletado.resumo_original[:300],
+                "resumo_pt": coletado.resumo_pt[:300],
+                "idioma_original": coletado.idioma_original[:10],
+                "traduzido": coletado.traduzido,
+                "autor": coletado.autor[:160], "fonte": fonte,
+                "publicado_em": coletado.publicado_em,
+                "relevancia": max(0, coletado.relevancia)},
         )
         if criado:
             item.categorias.set(categorias)
@@ -29,40 +36,101 @@ def salvar_itens(itens, fonte):
     return salvos
 
 
-def obter_fonte_tabnews(criar=True):
-    fonte = Fonte.objects.filter(nome="TabNews").first()
-    if fonte or not criar:
-        return fonte
-    return Fonte.objects.create(nome="TabNews", url="https://www.tabnews.com.br",
-        tipo=Fonte.Tipo.API, idioma="pt-BR", ativa=False, termos_verificados=False)
-
-
-def processar_tabnews(dry_run=False, coletor=None):
+def _fonte(nome, url, idioma, dry_run):
     if dry_run:
-        fonte = obter_fonte_tabnews(False) or Fonte(nome="TabNews",
-            url="https://www.tabnews.com.br", tipo=Fonte.Tipo.API, idioma="pt-BR")
-    else:
-        fonte = obter_fonte_tabnews()
-        if not fonte.ativa or not fonte.termos_verificados:
-            raise ValueError("Fonte TabNews inativa ou termos não verificados. Confira os termos e habilite no admin.")
-    coletados = (coletor or ColetorTabNews()).coletar()
+        return Fonte.objects.filter(nome=nome).first() or Fonte(
+            nome=nome, url=url, tipo=Fonte.Tipo.API, idioma=idioma,
+            ativa=False, termos_verificados=False,
+        )
+    fonte, _ = Fonte.objects.get_or_create(nome=nome, defaults={
+        "url": url, "tipo": Fonte.Tipo.API, "idioma": idioma,
+        "ativa": False, "termos_verificados": False,
+    })
+    if not fonte.ativa or not fonte.termos_verificados:
+        raise ValueError(f"Fonte {nome} inativa ou termos não verificados. Confira e habilite no admin.")
+    return fonte
+
+
+def _selecionar_por_dia(itens):
+    por_dia = defaultdict(list)
+    for item in itens:
+        por_dia[item.publicado_em.date()].append(item)
+    return [item for dia in sorted(por_dia)
+            for item in selecionar(por_dia[dia], ItemConteudo.Tipo.NOTICIA)]
+
+
+def processar_fonte(nome, dry_run=False, dias=1, coletor=None, buscar_pagina=None):
+    fontes = {
+        "hackernews": ("Hacker News", "https://news.ycombinator.com", "en", ItemConteudo.Tipo.NOTICIA),
+        "tabnews": ("TabNews", "https://www.tabnews.com.br", "pt-BR", ItemConteudo.Tipo.ARTIGO),
+    }
+    if nome == "devto":
+        raise ValueError("Dev.to não foi habilitado: os termos atuais proíbem exibição pública dos materiais sem autorização.")
+    if nome not in fontes:
+        raise ValueError(f"Fonte não implementada ou indisponível nesta etapa: {nome}")
+    nome_fonte, url_fonte, idioma, tipo = fontes[nome]
+    fonte = _fonte(nome_fonte, url_fonte, idioma, dry_run)
+    cliente = coletor or (ColetorHackerNews() if nome == "hackernews" else ColetorTabNews())
+    coletados = cliente.coletar(dias=dias) if nome == "hackernews" else cliente.coletar()
+    stats = {"fonte": nome_fonte, "buscados": len(coletados), "filtrados": 0,
+             "ja_existentes": 0, "escolhidos": 0, "traduzidos": 0, "salvos": 0}
     candidatos = [(item, categorias_do_item(item)) for item in coletados
                   if url_http_valida(item.url_original)]
     candidatos = [(item, cats) for item, cats in candidatos if cats]
-    # Só entram na seleção itens que ainda não estão no banco. Sem isso, os itens
-    # antigos de maior relevância ocupariam o topo todo dia e nada novo seria publicado.
-    existentes = set(ItemConteudo.objects.filter(
-        url_original__in=[item.url_original for item, _ in candidatos],
-    ).values_list("url_original", flat=True))
-    candidatos = [(item, cats) for item, cats in candidatos if item.url_original not in existentes]
-    melhores = selecionar([item for item, _ in candidatos], ItemConteudo.Tipo.ARTIGO)
-    cats_por_url = {item.url_original: cats for item, cats in candidatos}
-    selecionados = [(item, cats_por_url[item.url_original]) for item in melhores]
-    salvos = [] if dry_run else salvar_itens(selecionados, fonte)
-    return {"fonte": fonte, "itens": selecionados, "salvos": salvos}
+    stats["filtrados"] = len(candidatos)
+    urls = [item.url_original[:1000] for item, _cats in candidatos]
+    existentes = set(ItemConteudo.objects.filter(url_original__in=urls)
+                     .values_list("url_original", flat=True)) if urls else set()
+    stats["ja_existentes"] = sum(url in existentes for url in urls)
+    novos = [(item, cats) for item, cats in candidatos
+             if item.url_original[:1000] not in existentes]
+    itens_novos = [item for item, _cats in novos]
+    escolhidos = (_selecionar_por_dia(itens_novos) if tipo == ItemConteudo.Tipo.NOTICIA
+                  else selecionar(itens_novos, tipo))
+    cats_por_url = {item.url_original: cats for item, cats in novos}
+    selecionados = [(item, cats_por_url[item.url_original]) for item in escolhidos]
+    stats["escolhidos"] = len(selecionados)
+    if nome == "hackernews":
+        from coleta.pagina import buscar_resumo
+        buscar = buscar_pagina or buscar_resumo
+        for item, _cats in selecionados:
+            try:
+                item.resumo_original = buscar(item.url_original) or ""
+            except (ValueError, OSError):
+                item.resumo_original = ""
+    if not dry_run:
+        for item, _cats in selecionados:
+            if item.idioma_original.lower().startswith("pt"):
+                item.titulo_pt, item.resumo_pt = item.titulo_original, item.resumo_original
+                continue
+            textos, traduzido = traduzir(
+                [item.titulo_original, item.resumo_original], item.idioma_original
+            )
+            if traduzido:
+                item.titulo_pt, item.resumo_pt = textos
+                item.traduzido = True
+                stats["traduzidos"] += 1
+        salvos = salvar_itens(selecionados, fonte)
+        stats["salvos"] = sum(criado for _item, criado in salvos)
+    return stats, selecionados
 
 
-def coletar(fonte="tabnews", dry_run=False):
-    if fonte not in {"tabnews", "todas"}:
-        raise ValueError(f"Fonte não suportada nesta etapa: {fonte}")
-    return processar_tabnews(dry_run=dry_run)
+def processar_tabnews(dry_run=False, coletor=None):
+    """Compatibilidade com o ponto de entrada introduzido na Etapa 1."""
+    stats, itens = processar_fonte("tabnews", dry_run=dry_run, coletor=coletor)
+    return {"fonte": Fonte.objects.filter(nome="TabNews").first(),
+            "itens": itens, "salvos": [], "stats": stats}
+
+
+def coletar(fonte="todas", dry_run=False, dias=1):
+    nomes = ["hackernews", "devto", "tabnews"] if fonte == "todas" else [fonte]
+    resultados, erros = [], []
+    for nome in nomes:
+        try:
+            resultados.append(processar_fonte(nome, dry_run=dry_run, dias=dias))
+        except Exception as erro:
+            erros.append(nome)
+            resultados.append(({"fonte": nome, "erro": str(erro), "buscados": 0,
+                "filtrados": 0, "ja_existentes": 0, "escolhidos": 0,
+                "traduzidos": 0, "salvos": 0}, []))
+    return resultados, erros

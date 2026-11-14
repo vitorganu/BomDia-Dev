@@ -7,9 +7,11 @@ from django.test import override_settings
 
 from coleta.coletores.base import ItemColetado
 from coleta.coletores.tabnews import API_URL, ColetorTabNews, url_http_valida
+from coleta.coletores.hackernews import BASE_URL as HN_URL, ColetorHackerNews, SEARCH_URL
+from coleta.pagina import PaginaInsegura, buscar_resumo
 from coleta.filtros import categorias_encontradas
 from coleta.selecao import selecionar
-from coleta.servicos import processar_tabnews, salvar_itens
+from coleta.servicos import processar_fonte, processar_tabnews, salvar_itens
 from conteudo.models import Categoria, Fonte, ItemConteudo, PalavraChave
 
 
@@ -112,3 +114,170 @@ def test_processar_ignora_itens_ja_salvos():
     resultado = processar_tabnews(coletor=ColetorFalso())
     assert [item.url_original for item, _ in resultado["itens"]] == [novo.url_original]
     assert ItemConteudo.objects.filter(url_original=novo.url_original).exists()
+
+
+@responses.activate
+def test_hackernews_consulta_story_url_e_descarta_nao_story():
+    responses.add(responses.GET, f"{HN_URL}/topstories.json", json=[1, 2], status=200)
+    responses.add(responses.GET, f"{HN_URL}/item/1.json", json={
+        "type": "story", "title": "Python release", "url": "https://example.com/",
+        "time": int(datetime.now(timezone.utc).timestamp()), "score": 80,
+    }, status=200)
+    responses.add(responses.GET, f"{HN_URL}/item/2.json", json={"type": "comment"}, status=200)
+    itens = ColetorHackerNews().coletar()
+    assert len(itens) == 1
+    assert itens[0].tipo == "noticia" and itens[0].autor == ""
+    assert itens[0].relevancia == 80
+
+
+@responses.activate
+def test_hackernews_busca_historica_tem_teto_de_paginas():
+    for pagina in range(3):
+        responses.add(responses.GET, SEARCH_URL, json={"hits": [], "nbPages": 20}, status=200)
+    assert ColetorHackerNews().coletar(dias=7) == []
+    assert len(responses.calls) == 3
+
+
+@pytest.mark.django_db
+def test_hackernews_item_novo_supera_item_antigo_na_selecao():
+    fonte = Fonte.objects.create(nome="Hacker News", url="https://news.ycombinator.com",
+        tipo=Fonte.Tipo.API, idioma="en", ativa=True, termos_verificados=True)
+    data = datetime.now(timezone.utc)
+    velho = _item(1000)
+    velho.tipo = "noticia"
+    velho.titulo_original = "Python antigo"
+    novo = _item(10)
+    novo.tipo = "noticia"
+    novo.titulo_original = "Python novo"
+    ItemConteudo.objects.create(tipo="noticia", titulo_original=velho.titulo_original,
+        url_original=velho.url_original, publicado_em=data, fonte=fonte, relevancia=1000)
+
+    class ColetorFalso:
+        def coletar(self, dias=1):
+            return [velho, novo]
+
+    _stats, escolhidos = processar_fonte("hackernews", coletor=ColetorFalso(),
+                                         buscar_pagina=lambda url: "")
+    assert [item.url_original for item, _cats in escolhidos] == [novo.url_original]
+
+
+def _dns_publico(monkeypatch):
+    monkeypatch.setattr("coleta.pagina.socket.getaddrinfo", lambda *a, **k: [
+        (None, None, None, None, ("93.184.216.34", 80)),
+    ])
+
+
+def test_pagina_recusa_endereco_privado():
+    with pytest.raises(PaginaInsegura):
+        buscar_resumo("http://127.0.0.1/secret")
+
+
+@responses.activate
+def test_pagina_recusa_redirecionamento_para_privado(monkeypatch):
+    from coleta import pagina
+
+    validar_original = pagina._validar_host
+    def validar(url):
+        if "127.0.0.1" in url:
+            raise PaginaInsegura("loopback")
+        validar_original(url)
+    monkeypatch.setattr(pagina, "_validar_host", validar)
+    _dns_publico(monkeypatch)
+    responses.add(responses.GET, "https://example.com/start", status=302,
+                  headers={"Location": "http://127.0.0.1/private"})
+    with pytest.raises(PaginaInsegura):
+        buscar_resumo("https://example.com/start")
+    assert len(responses.calls) == 1
+
+
+@responses.activate
+def test_pagina_limita_leitura_a_200kb(monkeypatch):
+    _dns_publico(monkeypatch)
+    class Resposta:
+        status_code = 200
+        headers = {"Content-Type": "text/html; charset=utf-8"}
+        encoding = "utf-8"
+        def __init__(self):
+            self.lidos = 0
+        def iter_content(self, chunk_size):
+            corpo = b'<meta name="description" content="resumo">' + b"x" * 300_000
+            for inicio in range(0, len(corpo), chunk_size):
+                bloco = corpo[inicio:inicio + chunk_size]
+                self.lidos += len(bloco)
+                yield bloco
+        def raise_for_status(self):
+            pass
+        def close(self):
+            pass
+
+    resposta = Resposta()
+    class SessaoFalsa:
+        def get(self, url, **kwargs):
+            assert kwargs["stream"] is True
+            assert kwargs["headers"]["User-Agent"].startswith("BomDiaDev/")
+            return resposta
+    assert buscar_resumo("https://example.com/page", session=SessaoFalsa()) == "resumo"
+    assert resposta.lidos <= 200 * 1024
+
+
+@responses.activate
+def test_pagina_ignora_conteudo_que_nao_e_html(monkeypatch):
+    _dns_publico(monkeypatch)
+    responses.add(responses.GET, "https://example.com/data", body="<meta name='description' content='no'>",
+                  content_type="application/json")
+    assert buscar_resumo("https://example.com/data") == ""
+
+
+def test_traducao_v2_formato_text_e_teto(monkeypatch):
+    from google.cloud import translate_v2
+    from coleta import traducao
+
+    chamadas = []
+
+    class ClienteFalso:
+        def translate(self, textos, **kwargs):
+            chamadas.append(kwargs)
+            return [{"translatedText": f"pt:{texto}"} for texto in textos]
+
+    monkeypatch.setattr(translate_v2, "Client", ClienteFalso)
+    monkeypatch.setattr(traducao, "_caracteres_usados", 0)
+    monkeypatch.setattr(traducao, "_cache", {})
+    with override_settings(GOOGLE_APPLICATION_CREDENTIALS="fake.json",
+                           LIMITE_CARACTERES_TRADUCAO_DIA=50):
+        saidas, ok = traducao.traduzir(["title", "summary"], "en")
+        assert ok and saidas == ["pt:title", "pt:summary"]
+        assert chamadas[0]["format_"] == "text" and chamadas[0]["model"] == "nmt"
+        _saidas, ok = traducao.traduzir(["more than fifty chars" * 3], "en")
+        assert not ok
+
+
+@pytest.mark.django_db
+def test_dry_run_nao_cria_fonte():
+    from coleta.servicos import _fonte
+    _fonte("Hacker News", "https://news.ycombinator.com", "en", True)
+    assert not Fonte.objects.filter(nome="Hacker News").exists()
+
+
+def test_coletar_continua_apos_falha_de_uma_fonte(monkeypatch):
+    import coleta.servicos as servicos
+
+    def processar(nome, **kwargs):
+        if nome == "devto":
+            raise ValueError("fonte bloqueada pelos termos")
+        return ({"fonte": nome, "buscados": 1}, [])
+
+    monkeypatch.setattr(servicos, "processar_fonte", processar)
+    resultados, erros = servicos.coletar("todas", dry_run=True)
+    assert [r[0]["fonte"] for r in resultados] == ["hackernews", "devto", "tabnews"]
+    assert erros == ["devto"]
+
+
+def test_traducao_sem_credenciais_nao_traduz(monkeypatch):
+    from coleta import traducao
+
+    monkeypatch.setattr(traducao, "_cache", {})
+    monkeypatch.setattr(traducao, "_caracteres_usados", 0)
+    with override_settings(GOOGLE_APPLICATION_CREDENTIALS=""):
+        saidas, ok = traducao.traduzir(["title", "summary"], "en")
+    assert saidas == ["title", "summary"]
+    assert ok is False

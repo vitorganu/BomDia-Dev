@@ -17,7 +17,8 @@ USER_AGENT = "BomDiaDev/1.0 (coletor open source)"
 def url_http_valida(url):
     try:
         partes = urlparse(url)
-        return partes.scheme.lower() in {"http", "https"} and bool(partes.netloc)
+        return (partes.scheme.lower() in {"http", "https"} and bool(partes.netloc)
+                and not partes.username and not partes.password)
     except (TypeError, ValueError):
         return False
 
@@ -80,6 +81,7 @@ class ColetorTabNews(ColetorBase):
                     titulo_original=titulo[:300], autor=autor[:160], publicado_em=data,
                     url_original=url[:1000], relevancia=relevancia,
                     resumo_original=_resumo(dado.get("body", "")),
+                    tipo="artigo", idioma_original="pt-BR",
                 ))
             if len(dados) < self.per_page:
                 break
