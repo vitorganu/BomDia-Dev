@@ -84,3 +84,11 @@ class ItemConteudo(models.Model):
     @property
     def autor_exibicao(self):
         return self.autor or "Não informado"
+
+    @property
+    def titulo_exibicao(self):
+        return self.titulo_pt or self.titulo_original
+
+    @property
+    def resumo_exibicao(self):
+        return self.resumo_pt or self.resumo_original

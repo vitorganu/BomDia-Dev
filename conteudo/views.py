@@ -1,20 +1,39 @@
+from urllib.parse import urlencode
+
 from django.core.paginator import Paginator
 from django.shortcuts import get_object_or_404, render
 
+from . import selectors
 from .models import Categoria, ItemConteudo
+
+ITENS_POR_PAGINA = 20
 
 
 def _lista(request, tipo, titulo):
-    itens = ItemConteudo.objects.filter(tipo=tipo, publicado=True)
-    pagina = Paginator(itens, 20).get_page(request.GET.get("pagina"))
+    categorias = list(Categoria.objects.all())
+    slug = request.GET.get("categoria", "").strip()
+    if slug not in {categoria.slug for categoria in categorias}:
+        slug = ""
+    termo = request.GET.get("q", "").strip()[: selectors.TAMANHO_MAXIMO_BUSCA]
+
+    itens = selectors.listar(tipo, categoria_slug=slug, termo=termo)
+    pagina = Paginator(itens, ITENS_POR_PAGINA).get_page(request.GET.get("pagina"))
+
+    parametros = {}
+    if slug:
+        parametros["categoria"] = slug
+    if termo:
+        parametros["q"] = termo
+
     return render(request, "conteudo/lista.html", {
         "tipo": tipo,
         "titulo_pagina": titulo,
-        "destaque": None,
+        "destaque": None if termo else selectors.destaque(tipo, categoria_slug=slug),
         "pagina": pagina,
-        "categorias": Categoria.objects.all(),
-        "categoria_atual": "",
-        "termo": "",
+        "categorias": categorias,
+        "categoria_atual": slug,
+        "termo": termo,
+        "parametros_url": urlencode(parametros),
     })
 
 
@@ -27,7 +46,9 @@ def artigos(request):
 
 
 def _detalhe(request, pk, tipo):
-    item = get_object_or_404(ItemConteudo, pk=pk, tipo=tipo, publicado=True)
+    item = get_object_or_404(
+        ItemConteudo.objects.select_related("fonte"), pk=pk, tipo=tipo, publicado=True
+    )
     return render(request, "conteudo/detalhe.html", {"item": item, "tipo": tipo})
 
 
