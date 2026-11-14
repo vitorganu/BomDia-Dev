@@ -241,3 +241,32 @@ def test_rotas_de_detalhe_respondem_200(client, fonte):
     artigo = criar_item(fonte, tipo=ARTIGO)
     assert client.get(reverse("noticia_detalhe", args=[noticia.pk])).status_code == 200
     assert client.get(reverse("artigo_detalhe", args=[artigo.pk])).status_code == 200
+
+
+# ---------- menu lateral ----------
+
+def trecho_do_link_ativo(html):
+    antes = html.split('aria-current="page"')[0]
+    return antes.rsplit("<a ", 1)[1]
+
+
+@pytest.mark.parametrize("rota,destino", [
+    ("home", 'href="/"'),
+    ("noticias", 'href="/noticias/"'),
+    ("artigos", 'href="/artigos/"'),
+])
+def test_menu_marca_so_a_pagina_atual(client, db, rota, destino):
+    html = client.get(reverse(rota)).content.decode()
+    assert html.count('aria-current="page"') == 1
+    assert destino in trecho_do_link_ativo(html)
+
+
+def test_menu_marca_artigos_no_detalhe_de_artigo(client, fonte):
+    item = criar_item(fonte, tipo=ARTIGO)
+    html = client.get(reverse("artigo_detalhe", args=[item.pk])).content.decode()
+    assert 'href="/artigos/"' in trecho_do_link_ativo(html)
+
+
+def test_menu_sem_item_ativo_nas_paginas_de_apoio(client, db):
+    for rota in ("fale_conosco", "termos", "privacidade"):
+        assert 'aria-current="page"' not in client.get(reverse(rota)).content.decode()
