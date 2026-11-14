@@ -1,1 +1,305 @@
-*{box-sizing:border-box}body{margin:0;background:var(--fundo);color:var(--texto);font:1rem/1.6 system-ui,sans-serif}header,main,footer{padding:1rem max(1rem,calc((100% - 70rem)/2))}header,footer{background:#111}a{color:var(--destaque)}main{min-height:75vh}nav{display:flex;gap:1rem;margin-top:.5rem}
+/* ===== Reset + Layout geral — Bom Dia, Dev ===== */
+
+/* --- Reset mínimo --- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--cor-fundo);
+  color: var(--cor-texto);
+  font-family: var(--fonte-familia);
+  font-size: var(--fonte-tamanho);
+  font-weight: var(--fonte-peso-normal);
+  line-height: var(--linha-altura);
+  min-height: 100vh;
+}
+
+/* --- Link "Pular para o conteúdo" (acessibilidade) --- */
+.pular-conteudo {
+  position: absolute;
+  top: -100%;
+  left: var(--espaco-md);
+  background: var(--cor-destaque);
+  color: var(--cor-fundo);
+  padding: var(--espaco-sm) var(--espaco-md);
+  border-radius: var(--raio-sm);
+  font-weight: var(--fonte-peso-semi);
+  z-index: 1000;
+  text-decoration: none;
+}
+
+.pular-conteudo:focus {
+  top: var(--espaco-md);
+}
+
+/* --- Layout com sidebar --- */
+.layout {
+  display: flex;
+  min-height: 100vh;
+}
+
+/* --- Sidebar --- */
+.sidebar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: var(--sidebar-largura);
+  background-color: var(--cor-sidebar);
+  border-right: 1px solid var(--cor-borda);
+  display: flex;
+  flex-direction: column;
+  z-index: 100;
+  overflow-y: auto;
+}
+
+.sidebar__topo {
+  padding: var(--espaco-xl) var(--espaco-lg);
+  border-bottom: 1px solid var(--cor-borda);
+}
+
+.sidebar__marca {
+  display: flex;
+  align-items: center;
+  gap: var(--espaco-sm);
+  text-decoration: none;
+  color: var(--cor-texto);
+}
+
+.sidebar__icone {
+  width: 40px;
+  height: 40px;
+  background: var(--cor-destaque);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.25rem;
+  flex-shrink: 0;
+}
+
+.sidebar__nome-site {
+  font-size: 1.125rem;
+  font-weight: var(--fonte-peso-bold);
+  line-height: var(--linha-altura-titulo);
+}
+
+/* --- Navegação --- */
+.sidebar__nav {
+  flex: 1;
+  padding: var(--espaco-md) var(--espaco-sm);
+}
+
+.sidebar__lista {
+  list-style: none;
+}
+
+.sidebar__item {
+  margin-bottom: var(--espaco-xs);
+}
+
+.sidebar__link {
+  display: flex;
+  align-items: center;
+  gap: var(--espaco-sm);
+  padding: var(--espaco-sm) var(--espaco-md);
+  border-radius: var(--raio-sm);
+  color: var(--cor-texto);
+  text-decoration: none;
+  font-size: 0.9375rem;
+  transition: background var(--transicao), color var(--transicao);
+}
+
+.sidebar__link:hover,
+.sidebar__link:focus-visible {
+  background: var(--cor-sidebar-item);
+  color: var(--cor-destaque);
+}
+
+.sidebar__link--ativo {
+  background: var(--cor-sidebar-item);
+  color: var(--cor-destaque);
+  font-weight: var(--fonte-peso-semi);
+}
+
+.sidebar__link--desativado {
+  color: var(--cor-texto-sec);
+  cursor: default;
+  pointer-events: none;
+  opacity: 0.6;
+}
+
+.sidebar__link--desativado:hover {
+  background: transparent;
+}
+
+/* --- Etiqueta "Em breve" --- */
+.etiqueta-breve {
+  font-size: 0.6875rem;
+  background: var(--cor-borda);
+  color: var(--cor-texto-sec);
+  padding: 0.125rem 0.5rem;
+  border-radius: 9999px;
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+/* --- Rodapé da sidebar --- */
+.sidebar__rodape {
+  padding: var(--espaco-md) var(--espaco-lg);
+  border-top: 1px solid var(--cor-borda);
+}
+
+.sidebar__rodape-link {
+  display: block;
+  padding: var(--espaco-sm) 0;
+  color: var(--cor-texto);
+  text-decoration: none;
+  font-size: 0.9375rem;
+  transition: color var(--transicao);
+}
+
+.sidebar__rodape-link:hover,
+.sidebar__rodape-link:focus-visible {
+  color: var(--cor-destaque);
+}
+
+.sidebar__legal {
+  display: flex;
+  gap: var(--espaco-md);
+  margin-top: var(--espaco-sm);
+}
+
+.sidebar__legal-link {
+  color: var(--cor-texto-sec);
+  text-decoration: none;
+  font-size: 0.8125rem;
+  transition: color var(--transicao);
+}
+
+.sidebar__legal-link:hover,
+.sidebar__legal-link:focus-visible {
+  color: var(--cor-destaque);
+}
+
+/* --- Área de conteúdo principal --- */
+.conteudo-principal {
+  flex: 1;
+  margin-left: var(--sidebar-largura);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.conteudo-principal__inner {
+  flex: 1;
+  padding: var(--espaco-xl) var(--espaco-xl) var(--espaco-2xl);
+  max-width: 72rem;
+  width: 100%;
+}
+
+/* --- Botão mobile do menu --- */
+.menu-toggle {
+  display: none;
+  position: fixed;
+  top: var(--espaco-md);
+  left: var(--espaco-md);
+  z-index: 200;
+  background: var(--cor-cartao);
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-sm);
+  color: var(--cor-texto);
+  padding: var(--espaco-sm);
+  cursor: pointer;
+  line-height: 1;
+}
+
+.menu-toggle svg {
+  width: 24px;
+  height: 24px;
+  display: block;
+}
+
+/* --- Overlay mobile --- */
+.sidebar-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  z-index: 90;
+}
+
+/* --- Foco visível global --- */
+:focus-visible {
+  outline: 2px solid var(--cor-foco);
+  outline-offset: 2px;
+}
+
+a:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* --- Tipografia geral --- */
+h1, h2, h3 {
+  line-height: var(--linha-altura-titulo);
+  font-weight: var(--fonte-peso-bold);
+}
+
+h1 { font-size: 1.75rem; }
+h2 { font-size: 1.375rem; }
+h3 { font-size: 1.125rem; }
+
+a {
+  color: var(--cor-destaque);
+  text-decoration: none;
+  transition: color var(--transicao);
+}
+
+a:hover {
+  color: var(--cor-destaque-hover);
+}
+
+/* --- Responsivo: telas estreitas --- */
+@media (max-width: 768px) {
+  .sidebar {
+    transform: translateX(-100%);
+    transition: transform 0.3s ease;
+  }
+
+  .sidebar--aberta {
+    transform: translateX(0);
+  }
+
+  .sidebar-overlay--visivel {
+    display: block;
+  }
+
+  .conteudo-principal {
+    margin-left: 0;
+  }
+
+  .conteudo-principal__inner {
+    padding: var(--espaco-lg) var(--espaco-md);
+    padding-top: calc(var(--espaco-lg) + 56px); /* espaço para o botão */
+  }
+
+  .menu-toggle {
+    display: block;
+  }
+}
+
+/* --- Responsivo: telas médias --- */
+@media (min-width: 769px) and (max-width: 1024px) {
+  :root {
+    --sidebar-largura: 220px;
+  }
+}

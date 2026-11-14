@@ -1,1 +1,77 @@
-{% extends 'base.html' %}{% block titulo %}Início | Bom Dia, Dev{% endblock %}{% block conteudo %}<h1>Bom Dia, Dev</h1><section><h2>Notícias recentes</h2>{% for item in noticias_recentes %}<p><a href="{% url 'noticia_detalhe' item.pk %}">{{ item.titulo_pt|default:item.titulo_original }}</a></p>{% empty %}<p>Nenhuma notícia publicada.</p>{% endfor %}</section><section><h2>Artigos recentes</h2>{% for item in artigos_recentes %}<p><a href="{% url 'artigo_detalhe' item.pk %}">{{ item.titulo_pt|default:item.titulo_original }}</a></p>{% empty %}<p>Nenhum artigo publicado.</p>{% endfor %}</section>{% endblock %}
+{% extends 'base.html' %}
+
+{% block titulo %}Início — Bom Dia, Dev{% endblock %}
+
+{% block nav_home %} sidebar__link--ativo{% endblock %}
+
+{% block conteudo %}
+
+  <!-- Artigos recentes -->
+  <section class="secao" aria-labelledby="titulo-artigos">
+    <div class="secao__cabecalho">
+      <h2 id="titulo-artigos" class="secao__titulo">Artigos recentes</h2>
+      <a href="{% url 'artigos' %}" class="secao__ver-todos">Ver todos</a>
+    </div>
+
+    {% if artigos_recentes %}
+    <div class="grade-cartoes">
+      {% for item in artigos_recentes %}
+      <article class="cartao">
+        <a href="{% url 'artigo_detalhe' item.pk %}" class="cartao__link">
+          <h3 class="cartao__titulo">{{ item.titulo_pt|default:item.titulo_original }}</h3>
+          {% if item.resumo_pt %}
+          <p class="cartao__resumo">{{ item.resumo_pt }}</p>
+          {% endif %}
+        </a>
+        <div class="cartao__meta">
+          <span class="cartao__autor">{{ item.autor_exibicao }}</span>
+          <span class="cartao__separador" aria-hidden="true">·</span>
+          {% if item.publicado_em %}
+          <time class="cartao__data" datetime="{{ item.publicado_em|date:'Y-m-d' }}">{{ item.publicado_em|date:'d/m/Y' }}</time>
+          <span class="cartao__separador" aria-hidden="true">·</span>
+          {% endif %}
+          <span class="cartao__fonte">{{ item.fonte.nome }}</span>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="vazio">Nenhum artigo publicado ainda.</p>
+    {% endif %}
+  </section>
+
+  <!-- Notícias recentes -->
+  <section class="secao" aria-labelledby="titulo-noticias">
+    <div class="secao__cabecalho">
+      <h2 id="titulo-noticias" class="secao__titulo">Notícias recentes</h2>
+      <a href="{% url 'noticias' %}" class="secao__ver-todos">Ver todos</a>
+    </div>
+
+    {% if noticias_recentes %}
+    <div class="grade-cartoes">
+      {% for item in noticias_recentes %}
+      <article class="cartao">
+        <a href="{% url 'noticia_detalhe' item.pk %}" class="cartao__link">
+          <h3 class="cartao__titulo">{{ item.titulo_pt|default:item.titulo_original }}</h3>
+          {% if item.resumo_pt %}
+          <p class="cartao__resumo">{{ item.resumo_pt }}</p>
+          {% endif %}
+        </a>
+        <div class="cartao__meta">
+          <span class="cartao__autor">{{ item.autor_exibicao }}</span>
+          <span class="cartao__separador" aria-hidden="true">·</span>
+          {% if item.publicado_em %}
+          <time class="cartao__data" datetime="{{ item.publicado_em|date:'Y-m-d' }}">{{ item.publicado_em|date:'d/m/Y' }}</time>
+          <span class="cartao__separador" aria-hidden="true">·</span>
+          {% endif %}
+          <span class="cartao__fonte">{{ item.fonte.nome }}</span>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="vazio">Nenhuma notícia publicada ainda.</p>
+    {% endif %}
+  </section>
+
+{% endblock %}

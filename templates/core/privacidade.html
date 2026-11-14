@@ -1,1 +1,83 @@
-{% extends 'base.html' %}{% block conteudo %}<h1>Política de Privacidade</h1><p>Texto provisório. O conteúdo legal será revisado antes da publicação.</p>{% endblock %}
+{% extends 'base.html' %}
+
+{% block titulo %}Política de Privacidade — Bom Dia, Dev{% endblock %}
+
+{% block nav_home %}{% endblock %}
+
+{% block conteudo %}
+
+  <div class="pagina-texto">
+    <h1>Política de Privacidade</h1>
+    <p class="atualizacao">Última atualização: [data]</p>
+
+    <h2>1. Introdução</h2>
+    <p>
+      O Bom Dia, Dev ("nós", "nosso") respeita a privacidade de seus visitantes. Esta Política de
+      Privacidade explica quais dados coletamos, como os utilizamos e seus direitos em relação a eles.
+    </p>
+
+    <h2>2. Dados que Coletamos</h2>
+    <p>No momento, o Bom Dia, Dev coleta apenas:</p>
+    <ul>
+      <li><strong>Dados de acesso (logs):</strong> endereço IP, navegador utilizado, páginas acessadas
+          e data/hora de acesso. Esses dados são coletados automaticamente pelo servidor.</li>
+      <li><strong>Cookies essenciais:</strong> utilizamos apenas cookies estritamente necessários para
+          o funcionamento do Site (como token CSRF do Django). Não utilizamos cookies de rastreamento
+          ou publicidade.</li>
+    </ul>
+    <p>
+      Não coletamos dados pessoais como nome, e-mail ou telefone, exceto quando você nos envia
+      voluntariamente por e-mail.
+    </p>
+
+    <h2>3. Uso dos Dados</h2>
+    <p>Os dados de acesso são utilizados exclusivamente para:</p>
+    <ul>
+      <li>Manter a segurança do Site.</li>
+      <li>Gerar estatísticas anônimas de uso.</li>
+      <li>Diagnosticar problemas técnicos.</li>
+    </ul>
+
+    <h2>4. Compartilhamento de Dados</h2>
+    <p>
+      Não vendemos, alugamos ou compartilhamos seus dados pessoais com terceiros, exceto:
+    </p>
+    <ul>
+      <li>Quando exigido por lei ou ordem judicial.</li>
+      <li>Para proteger os direitos, propriedade ou segurança do Bom Dia, Dev e de seus usuários.</li>
+    </ul>
+
+    <h2>5. Armazenamento e Segurança</h2>
+    <p>
+      Os dados de acesso são armazenados em servidores seguros e mantidos pelo tempo necessário
+      para cumprir as finalidades descritas nesta Política.
+    </p>
+
+    <h2>6. Seus Direitos (LGPD)</h2>
+    <p>
+      De acordo com a Lei Geral de Proteção de Dados (Lei nº 13.709/2018), você tem direito a:
+    </p>
+    <ul>
+      <li>Confirmar a existência de tratamento de seus dados.</li>
+      <li>Acessar seus dados.</li>
+      <li>Solicitar a correção de dados incompletos ou incorretos.</li>
+      <li>Solicitar a eliminação de dados desnecessários.</li>
+      <li>Revogar o consentimento.</li>
+    </ul>
+    <p>
+      Para exercer seus direitos, entre em contato pelo e-mail [e-mail de contato].
+    </p>
+
+    <h2>7. Alterações nesta Política</h2>
+    <p>
+      Esta Política pode ser atualizada a qualquer momento. A data da última atualização será
+      indicada no topo deste documento.
+    </p>
+
+    <h2>8. Contato</h2>
+    <p>
+      Para dúvidas sobre esta Política de Privacidade, escreva para [e-mail de contato].
+    </p>
+  </div>
+
+{% endblock %}

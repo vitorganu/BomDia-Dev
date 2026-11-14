@@ -1,1 +1,224 @@
-article,section{background:var(--cartao);border-radius:.75rem;margin:1rem 0;padding:1rem}h1,h2{line-height:1.2}
+/* ===== Componentes — Bom Dia, Dev ===== */
+
+/* --- Seção de conteúdo --- */
+.secao {
+  margin-bottom: var(--espaco-2xl);
+}
+
+.secao__cabecalho {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--espaco-lg);
+}
+
+.secao__titulo {
+  font-size: 1.375rem;
+  font-weight: var(--fonte-peso-bold);
+  color: var(--cor-texto);
+}
+
+.secao__ver-todos {
+  font-size: 0.875rem;
+  color: var(--cor-destaque);
+  text-decoration: none;
+  font-weight: var(--fonte-peso-semi);
+}
+
+.secao__ver-todos:hover,
+.secao__ver-todos:focus-visible {
+  text-decoration: underline;
+}
+
+/* --- Grade de cartões --- */
+.grade-cartoes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: var(--espaco-lg);
+}
+
+/* --- Cartão individual --- */
+.cartao {
+  background: var(--cor-cartao);
+  border-radius: var(--raio-md);
+  padding: var(--espaco-lg);
+  box-shadow: var(--sombra-cartao);
+  border: 1px solid var(--cor-borda);
+  transition: background var(--transicao), border-color var(--transicao);
+  display: flex;
+  flex-direction: column;
+  gap: var(--espaco-sm);
+}
+
+.cartao:hover {
+  background: var(--cor-cartao-hover);
+  border-color: var(--cor-destaque);
+}
+
+.cartao__link {
+  text-decoration: none;
+  color: inherit;
+  display: flex;
+  flex-direction: column;
+  gap: var(--espaco-sm);
+  flex: 1;
+}
+
+.cartao__link:hover {
+  color: inherit;
+}
+
+.cartao__titulo {
+  font-size: 1rem;
+  font-weight: var(--fonte-peso-semi);
+  color: var(--cor-texto);
+  line-height: var(--linha-altura-titulo);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.cartao__resumo {
+  font-size: 0.875rem;
+  color: var(--cor-texto-sec);
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.cartao__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espaco-sm);
+  font-size: 0.8125rem;
+  color: var(--cor-texto-sec);
+  margin-top: auto;
+  padding-top: var(--espaco-sm);
+}
+
+.cartao__autor {
+  color: var(--cor-texto);
+  font-weight: var(--fonte-peso-semi);
+}
+
+.cartao__separador {
+  color: var(--cor-borda);
+}
+
+.cartao__data,
+.cartao__fonte {
+  color: var(--cor-texto-sec);
+}
+
+/* --- Mensagem vazia --- */
+.vazio {
+  text-align: center;
+  padding: var(--espaco-2xl) var(--espaco-md);
+  color: var(--cor-texto-sec);
+  font-size: 0.9375rem;
+}
+
+/* --- Página de texto (legal, fale conosco) --- */
+.pagina-texto {
+  max-width: 48rem;
+}
+
+.pagina-texto h1 {
+  margin-bottom: var(--espaco-lg);
+}
+
+.pagina-texto h2 {
+  margin-top: var(--espaco-xl);
+  margin-bottom: var(--espaco-md);
+  color: var(--cor-destaque);
+  font-size: 1.125rem;
+}
+
+.pagina-texto p {
+  margin-bottom: var(--espaco-md);
+  color: var(--cor-texto-sec);
+  line-height: 1.7;
+}
+
+.pagina-texto ul,
+.pagina-texto ol {
+  margin-bottom: var(--espaco-md);
+  padding-left: var(--espaco-lg);
+  color: var(--cor-texto-sec);
+}
+
+.pagina-texto li {
+  margin-bottom: var(--espaco-sm);
+  line-height: 1.7;
+}
+
+.pagina-texto strong {
+  color: var(--cor-texto);
+}
+
+.pagina-texto a {
+  color: var(--cor-destaque);
+}
+
+.pagina-texto a:hover {
+  text-decoration: underline;
+}
+
+/* --- Bloco de contato --- */
+.contato-bloco {
+  background: var(--cor-cartao);
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-md);
+  padding: var(--espaco-xl);
+  margin-top: var(--espaco-xl);
+}
+
+.contato-email {
+  display: inline-block;
+  background: var(--cor-sidebar-item);
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-sm);
+  padding: var(--espaco-sm) var(--espaco-md);
+  color: var(--cor-destaque);
+  font-weight: var(--fonte-peso-semi);
+  font-size: 1.0625rem;
+  margin-top: var(--espaco-sm);
+}
+
+/* --- Badge de tipo --- */
+.badge-tipo {
+  display: inline-block;
+  font-size: 0.6875rem;
+  font-weight: var(--fonte-peso-semi);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  background: rgba(34, 197, 94, 0.15);
+  color: var(--cor-destaque);
+  padding: 0.125rem 0.5rem;
+  border-radius: 9999px;
+}
+
+/* --- Atualização legal --- */
+.atualizacao {
+  font-size: 0.875rem;
+  color: var(--cor-texto-sec);
+  font-style: italic;
+  margin-bottom: var(--espaco-lg);
+}
+
+/* --- Responsivo: cartões --- */
+@media (max-width: 768px) {
+  .grade-cartoes {
+    grid-template-columns: 1fr;
+  }
+
+  .secao__cabecalho {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--espaco-sm);
+  }
+}

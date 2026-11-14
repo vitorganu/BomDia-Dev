@@ -1,1 +1,32 @@
-{% extends 'base.html' %}{% block conteudo %}<h1>Fale Conosco</h1><p>Contato para sugestões, privacidade e pedidos de remoção: {{ email_contato|default:'E-mail não configurado.' }}</p>{% endblock %}
+{% extends 'base.html' %}
+
+{% block titulo %}Fale Conosco — Bom Dia, Dev{% endblock %}
+
+{% block nav_home %}{% endblock %}
+
+{% block conteudo %}
+
+  <div class="pagina-texto">
+    <h1>Fale Conosco</h1>
+
+    <p>
+      O <strong>Bom Dia, Dev</strong> é um portal que agrega notícias e artigos de tecnologia
+      em português do Brasil. Se você precisa entrar em contato, use o e-mail abaixo.
+    </p>
+
+    <p>Este canal serve para:</p>
+    <ul>
+      <li><strong>Pedidos de remoção de conteúdo</strong> — se você é autor ou detentor de direitos
+          sobre algum conteúdo publicado e deseja solicitar sua remoção.</li>
+      <li><strong>Questões de privacidade</strong> — para exercer seus direitos previstos na LGPD
+          (acesso, correção, eliminação de dados).</li>
+      <li><strong>Sugestões</strong> — ideias de fontes, melhorias ou feedback sobre o site.</li>
+    </ul>
+
+    <div class="contato-bloco">
+      <p><strong>E-mail de contato:</strong></p>
+      <span class="contato-email">{{ email_contato|default:"E-mail não configurado." }}</span>
+    </div>
+  </div>
+
+{% endblock %}

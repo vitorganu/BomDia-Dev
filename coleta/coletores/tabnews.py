@@ -1,0 +1,86 @@
+"""Cliente somente leitura para a API pública do TabNews."""
+import re
+import time
+from datetime import datetime, timezone
+from urllib.parse import urlparse
+
+import requests
+from bs4 import BeautifulSoup
+from django.utils.dateparse import parse_datetime
+
+from coleta.coletores.base import ColetorBase, ItemColetado
+
+API_URL = "https://www.tabnews.com.br/api/v1/contents"
+USER_AGENT = "BomDiaDev/1.0 (coletor open source)"
+
+
+def url_http_valida(url):
+    try:
+        partes = urlparse(url)
+        return partes.scheme.lower() in {"http", "https"} and bool(partes.netloc)
+    except (TypeError, ValueError):
+        return False
+
+
+def _resumo(texto):
+    texto = BeautifulSoup(texto or "", "html.parser").get_text(" ", strip=True)
+    texto = re.sub(r"\[([^]]+)\]\([^)]*\)", r"\1", texto)
+    texto = re.sub(r"[`*_>#~]", "", texto)
+    return " ".join(texto.split())[:300]
+
+
+class ColetorTabNews(ColetorBase):
+    nome_fonte = "TabNews"
+
+    def __init__(self, session=None, timeout=(5, 20), per_page=100):
+        self.session = session or requests.Session()
+        self.session.headers.update({"User-Agent": USER_AGENT, "Accept": "application/json"})
+        self.timeout = timeout
+        self.per_page = per_page
+        self.ultima_requisicao = None
+
+    def _pagina(self, numero):
+        if self.ultima_requisicao is not None:
+            espera = 1 - (time.monotonic() - self.ultima_requisicao)
+            if espera > 0:
+                time.sleep(espera)
+        self.ultima_requisicao = time.monotonic()
+        resposta = self.session.get(API_URL, params={
+            "page": numero, "per_page": self.per_page, "strategy": "relevant",
+        }, timeout=self.timeout)
+        resposta.raise_for_status()
+        dados = resposta.json()
+        if not isinstance(dados, list):
+            raise ValueError("A API do TabNews retornou um formato inesperado.")
+        return dados
+
+    def coletar(self):
+        itens = []
+        pagina = 1
+        while True:
+            dados = self._pagina(pagina)
+            for dado in dados:
+                if dado.get("status") not in (None, "published") or dado.get("parent_id"):
+                    continue
+                autor = dado.get("owner_username") or ""
+                slug = dado.get("slug") or ""
+                url = f"https://www.tabnews.com.br/{autor}/{slug}"
+                titulo = (dado.get("title") or "").strip()
+                if not titulo or not autor or not slug or not url_http_valida(url):
+                    continue
+                data = parse_datetime(dado.get("published_at") or dado.get("created_at") or "")
+                if data is None:
+                    data = datetime.now(timezone.utc)
+                try:
+                    relevancia = max(0, int(dado.get("tabcoins") or 0))
+                except (TypeError, ValueError):
+                    relevancia = 0
+                itens.append(ItemColetado(
+                    titulo_original=titulo[:300], autor=autor[:160], publicado_em=data,
+                    url_original=url[:1000], relevancia=relevancia,
+                    resumo_original=_resumo(dado.get("body", "")),
+                ))
+            if len(dados) < self.per_page:
+                break
+            pagina += 1
+        return itens
