@@ -49,6 +49,12 @@ def processar_tabnews(dry_run=False, coletor=None):
     candidatos = [(item, categorias_do_item(item)) for item in coletados
                   if url_http_valida(item.url_original)]
     candidatos = [(item, cats) for item, cats in candidatos if cats]
+    # Só entram na seleção itens que ainda não estão no banco. Sem isso, os itens
+    # antigos de maior relevância ocupariam o topo todo dia e nada novo seria publicado.
+    existentes = set(ItemConteudo.objects.filter(
+        url_original__in=[item.url_original for item, _ in candidatos],
+    ).values_list("url_original", flat=True))
+    candidatos = [(item, cats) for item, cats in candidatos if item.url_original not in existentes]
     melhores = selecionar([item for item, _ in candidatos], ItemConteudo.Tipo.ARTIGO)
     cats_por_url = {item.url_original: cats for item, cats in candidatos}
     selecionados = [(item, cats_por_url[item.url_original]) for item in melhores]

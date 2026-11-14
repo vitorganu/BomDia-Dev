@@ -18,9 +18,9 @@
       {% for item in artigos_recentes %}
       <article class="cartao">
         <a href="{% url 'artigo_detalhe' item.pk %}" class="cartao__link">
-          <h3 class="cartao__titulo">{{ item.titulo_pt|default:item.titulo_original }}</h3>
-          {% if item.resumo_pt %}
-          <p class="cartao__resumo">{{ item.resumo_pt }}</p>
+          <h3 class="cartao__titulo">{{ item.titulo_exibicao }}</h3>
+          {% if item.resumo_exibicao %}
+          <p class="cartao__resumo">{{ item.resumo_exibicao }}</p>
           {% endif %}
         </a>
         <div class="cartao__meta">
@@ -52,9 +52,9 @@
       {% for item in noticias_recentes %}
       <article class="cartao">
         <a href="{% url 'noticia_detalhe' item.pk %}" class="cartao__link">
-          <h3 class="cartao__titulo">{{ item.titulo_pt|default:item.titulo_original }}</h3>
-          {% if item.resumo_pt %}
-          <p class="cartao__resumo">{{ item.resumo_pt }}</p>
+          <h3 class="cartao__titulo">{{ item.titulo_exibicao }}</h3>
+          {% if item.resumo_exibicao %}
+          <p class="cartao__resumo">{{ item.resumo_exibicao }}</p>
           {% endif %}
         </a>
         <div class="cartao__meta">

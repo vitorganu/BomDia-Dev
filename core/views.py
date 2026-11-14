@@ -19,8 +19,8 @@ def fale_conosco(request):
 
 
 def termos(request):
-    return render(request, "core/termos.html")
+    return render(request, "core/termos.html", {"email_contato": settings.EMAIL_CONTATO})
 
 
 def privacidade(request):
-    return render(request, "core/privacidade.html")
+    return render(request, "core/privacidade.html", {"email_contato": settings.EMAIL_CONTATO})

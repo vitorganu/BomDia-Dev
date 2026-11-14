@@ -8,75 +8,95 @@
 
   <div class="pagina-texto">
     <h1>Política de Privacidade</h1>
-    <p class="atualizacao">Última atualização: [data]</p>
+    <p class="atualizacao">Última atualização: 11/11/2026</p>
 
-    <h2>1. Introdução</h2>
+    <h2>1. Quem é o responsável</h2>
     <p>
-      O Bom Dia, Dev ("nós", "nosso") respeita a privacidade de seus visitantes. Esta Política de
-      Privacidade explica quais dados coletamos, como os utilizamos e seus direitos em relação a eles.
+      O responsável pelo tratamento dos seus dados pessoais é Vitri. O canal para falar sobre
+      seus dados é {% if email_contato %}<a href="mailto:{{ email_contato }}">{{ email_contato }}</a>{% else %}[E-MAIL DE CONTATO]{% endif %}.
     </p>
 
-    <h2>2. Dados que Coletamos</h2>
-    <p>No momento, o Bom Dia, Dev coleta apenas:</p>
+    <h2>2. Quais dados são tratados</h2>
     <ul>
-      <li><strong>Dados de acesso (logs):</strong> endereço IP, navegador utilizado, páginas acessadas
-          e data/hora de acesso. Esses dados são coletados automaticamente pelo servidor.</li>
-      <li><strong>Cookies essenciais:</strong> utilizamos apenas cookies estritamente necessários para
-          o funcionamento do Site (como token CSRF do Django). Não utilizamos cookies de rastreamento
-          ou publicidade.</li>
-    </ul>
-    <p>
-      Não coletamos dados pessoais como nome, e-mail ou telefone, exceto quando você nos envia
-      voluntariamente por e-mail.
-    </p>
-
-    <h2>3. Uso dos Dados</h2>
-    <p>Os dados de acesso são utilizados exclusivamente para:</p>
-    <ul>
-      <li>Manter a segurança do Site.</li>
-      <li>Gerar estatísticas anônimas de uso.</li>
-      <li>Diagnosticar problemas técnicos.</li>
+      <li><strong>Quem só navega:</strong> o site não pede cadastro. O servidor registra dados
+          técnicos básicos, como endereço IP, navegador e data e hora do acesso. O site não usa
+          anúncios nem ferramentas de rastreamento. Se isso mudar, esta política será atualizada.</li>
+      <li><strong>Quem cria conta (Fase 3):</strong> nome de usuário, e-mail, senha (guardada
+          apenas de forma criptografada, nunca em texto puro), data de cadastro, mensagens,
+          respostas, curtidas e denúncias feitas ou recebidas.</li>
+      <li><strong>Quem escreve para o e-mail de contato:</strong> o endereço e o conteúdo da
+          mensagem.</li>
     </ul>
 
-    <h2>4. Compartilhamento de Dados</h2>
-    <p>
-      Não vendemos, alugamos ou compartilhamos seus dados pessoais com terceiros, exceto:
-    </p>
+    <h2>3. Para que usamos e com base em quê</h2>
     <ul>
-      <li>Quando exigido por lei ou ordem judicial.</li>
-      <li>Para proteger os direitos, propriedade ou segurança do Bom Dia, Dev e de seus usuários.</li>
+      <li><strong>Manter sua conta e o login funcionando:</strong> necessário para prestar o
+          serviço que você pediu.</li>
+      <li><strong>Segurança, combate a spam e moderação:</strong> interesse legítimo do projeto
+          em manter o site seguro e a comunidade saudável.</li>
+      <li><strong>Responder pedidos e denúncias:</strong> cumprimento de obrigações legais e
+          interesse legítimo.</li>
+      <li><strong>Qualquer outro uso:</strong> só com o seu consentimento.</li>
     </ul>
 
-    <h2>5. Armazenamento e Segurança</h2>
+    <h2>4. Com quem os dados são compartilhados</h2>
     <p>
-      Os dados de acesso são armazenados em servidores seguros e mantidos pelo tempo necessário
-      para cumprir as finalidades descritas nesta Política.
-    </p>
-
-    <h2>6. Seus Direitos (LGPD)</h2>
-    <p>
-      De acordo com a Lei Geral de Proteção de Dados (Lei nº 13.709/2018), você tem direito a:
+      O site não vende dados. Para funcionar, ele usa serviços de terceiros, que podem tratar
+      dados em nome do projeto e podem ter servidores fora do Brasil:
     </p>
     <ul>
-      <li>Confirmar a existência de tratamento de seus dados.</li>
-      <li>Acessar seus dados.</li>
-      <li>Solicitar a correção de dados incompletos ou incorretos.</li>
-      <li>Solicitar a eliminação de dados desnecessários.</li>
-      <li>Revogar o consentimento.</li>
+      <li>hospedagem do site ([RENDER, se mantido]);</li>
+      <li>banco de dados ([SUPABASE OU NEON]);</li>
+      <li>envio de e-mail ([PROVEDOR ESCOLHIDO]);</li>
+      <li>GitHub, para o código e a coleta diária, que não recebe dados de usuários.</li>
     </ul>
     <p>
-      Para exercer seus direitos, entre em contato pelo e-mail [e-mail de contato].
+      O serviço de tradução (Google Cloud Translation) recebe apenas títulos e resumos de
+      conteúdo de terceiros, não dados de usuários. Os dados também podem ser fornecidos a
+      autoridades quando a lei ou uma ordem judicial exigir.
     </p>
 
-    <h2>7. Alterações nesta Política</h2>
+    <h2>5. Por quanto tempo guardamos</h2>
+    <ul>
+      <li><strong>Dados da conta:</strong> enquanto a conta existir. Ao excluí-la, e-mail e dados
+          de cadastro são apagados em até [30 dias].</li>
+      <li><strong>Mensagens:</strong> ficam publicadas até serem apagadas. Ao excluir a conta, as
+          mensagens são [apagadas ou anonimizadas, a decidir].</li>
+      <li><strong>Registros de acesso:</strong> por 6 meses.</li>
+    </ul>
+
+    <h2>6. Seus direitos</h2>
     <p>
-      Esta Política pode ser atualizada a qualquer momento. A data da última atualização será
-      indicada no topo deste documento.
+      A LGPD garante que você peça, a qualquer momento: confirmação de que tratamos seus dados,
+      acesso a eles, correção, anonimização, bloqueio ou eliminação, portabilidade, informação
+      sobre com quem compartilhamos, revogação de consentimento e oposição a algum tratamento.
+      Para exercer qualquer um, escreva para {% if email_contato %}<a href="mailto:{{ email_contato }}">{{ email_contato }}</a>{% else %}[E-MAIL DE CONTATO]{% endif %}. A resposta vem em até 15 dias. Você
+      também pode reclamar à Autoridade Nacional de Proteção de Dados (ANPD).
     </p>
 
-    <h2>8. Contato</h2>
+    <h2>7. Segurança</h2>
     <p>
-      Para dúvidas sobre esta Política de Privacidade, escreva para [e-mail de contato].
+      As senhas são guardadas de forma criptografada, o acesso ao banco é restrito e o site usa
+      conexão segura (HTTPS). Nenhum sistema é totalmente seguro. Se houver um incidente que
+      possa causar dano relevante, avisaremos os usuários afetados e a ANPD quando a lei exigir.
+    </p>
+
+    <h2>8. Cookies</h2>
+    <p>
+      O site usa apenas cookies essenciais, necessários para login e segurança. Não usa cookies
+      de publicidade.
+    </p>
+
+    <h2>9. Menores de idade</h2>
+    <p>
+      O site não é voltado a menores de 18 anos, e o cadastro é proibido para eles. Se
+      descobrirmos uma conta de menor, ela será encerrada.
+    </p>
+
+    <h2>10. Mudanças</h2>
+    <p>
+      Esta política pode mudar. A data de atualização fica no topo e, se a mudança for
+      relevante, haverá aviso no site.
     </p>
   </div>
 

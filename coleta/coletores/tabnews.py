@@ -32,11 +32,12 @@ def _resumo(texto):
 class ColetorTabNews(ColetorBase):
     nome_fonte = "TabNews"
 
-    def __init__(self, session=None, timeout=(5, 20), per_page=100):
+    def __init__(self, session=None, timeout=(5, 20), per_page=100, max_paginas=3):
         self.session = session or requests.Session()
         self.session.headers.update({"User-Agent": USER_AGENT, "Accept": "application/json"})
         self.timeout = timeout
         self.per_page = per_page
+        self.max_paginas = max_paginas
         self.ultima_requisicao = None
 
     def _pagina(self, numero):
@@ -57,7 +58,7 @@ class ColetorTabNews(ColetorBase):
     def coletar(self):
         itens = []
         pagina = 1
-        while True:
+        while pagina <= self.max_paginas:
             dados = self._pagina(pagina)
             for dado in dados:
                 if dado.get("status") not in (None, "published") or dado.get("parent_id"):

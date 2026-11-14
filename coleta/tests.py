@@ -9,7 +9,7 @@ from coleta.coletores.base import ItemColetado
 from coleta.coletores.tabnews import API_URL, ColetorTabNews, url_http_valida
 from coleta.filtros import categorias_encontradas
 from coleta.selecao import selecionar
-from coleta.servicos import salvar_itens
+from coleta.servicos import processar_tabnews, salvar_itens
 from conteudo.models import Categoria, Fonte, ItemConteudo, PalavraChave
 
 
@@ -77,3 +77,38 @@ def test_rejeita_esquema_invalido():
     assert not url_http_valida("javascript:alert(1)")
     assert not url_http_valida("ftp://example.invalid")
     assert url_http_valida("https://example.invalid")
+
+
+def _dado(slug):
+    return {"title": f"Python {slug}", "owner_username": "dev", "slug": slug,
+            "status": "published", "parent_id": None, "tabcoins": 5,
+            "published_at": "2026-11-12T10:00:00Z", "body": "Texto"}
+
+
+@responses.activate
+def test_coletor_respeita_limite_de_paginas(monkeypatch):
+    monkeypatch.setattr("coleta.coletores.tabnews.time.sleep", lambda segundos: None)
+    for _ in range(3):
+        responses.add(responses.GET, API_URL, json=[_dado("a"), _dado("b")], status=200)
+    ColetorTabNews(per_page=2, max_paginas=2).coletar()
+    assert len(responses.calls) == 2
+
+
+@pytest.mark.django_db
+@override_settings(LIMITE_DIARIO_ARTIGOS=1)
+def test_processar_ignora_itens_ja_salvos():
+    fonte = Fonte.objects.create(nome="TabNews", url="https://www.tabnews.com.br",
+        tipo=Fonte.Tipo.API, idioma="pt-BR", ativa=True, termos_verificados=True)
+    data = datetime(2026, 11, 12, tzinfo=timezone.utc)
+    antigo = ItemColetado("Python antigo", "https://www.tabnews.com.br/a/antigo", data, relevancia=500)
+    novo = ItemColetado("Python novo", "https://www.tabnews.com.br/a/novo", data, relevancia=10)
+    ItemConteudo.objects.create(tipo="artigo", titulo_original=antigo.titulo_original,
+        url_original=antigo.url_original, publicado_em=data, fonte=fonte, relevancia=500)
+
+    class ColetorFalso:
+        def coletar(self):
+            return [antigo, novo]
+
+    resultado = processar_tabnews(coletor=ColetorFalso())
+    assert [item.url_original for item, _ in resultado["itens"]] == [novo.url_original]
+    assert ItemConteudo.objects.filter(url_original=novo.url_original).exists()
