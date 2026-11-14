@@ -1,4 +1,4 @@
-# Contratos entre áreas — atualizado na Etapa 1
+# Contratos entre áreas — atualizado na Etapa 2
 
 Este documento registra as interfaces estáveis entregues nesta etapa. Mudanças
 incompatíveis devem ser coordenadas entre as áreas.
@@ -39,6 +39,7 @@ incompatíveis devem ser coordenadas entre as áreas.
 | `fale_conosco` | `/fale-conosco/` |
 | `termos` | `/termos/` |
 | `privacidade` | `/privacidade/` |
+| `saude` | `/saude/` (responde `ok`; usada pela hospedagem) |
 
 ## Views, templates e contexto
 
@@ -105,14 +106,26 @@ ser considerada definitiva. `seed_demo` carrega esse fixture se o catálogo esti
 
 ## Configuração e ambiente
 
-`config/settings.py` lê `.env` via python-dotenv e permite variáveis de ambiente:
-`SECRET_KEY`, `DEBUG`, `ALLOWED_HOSTS`, `DATABASE_URL`, `DATABASE_SSL` (padrão
-false), `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`,
-`EMAIL_USE_TLS`, `EMAIL_CONTATO`, `ALERTA_EMAIL`, `GOOGLE_APPLICATION_CREDENTIALS`,
-`LIMITE_DIARIO_NOTICIAS` (3), `LIMITE_DIARIO_ARTIGOS` (10 por fonte),
-`NOTICIA_CORTE_RELATIVO` (0.5) e `DIAS_PRIMEIRA_COLETA` (7). Sem `DATABASE_URL`,
-usa SQLite; SSL só é configurado quando `DATABASE_SSL=true`. `.env.example` não
-contém credenciais reais. Não versionar `.env`.
+`config/settings.py` lê `.env` via python-dotenv. **Valor vazio equivale a variável
+não definida.** Variáveis: `DEBUG`, `SECRET_KEY`, `ALLOWED_HOSTS`,
+`CSRF_TRUSTED_ORIGINS`, `DATABASE_URL`, `DATABASE_SSL`, `SECURE_SSL_REDIRECT`,
+`SECURE_HSTS_SECONDS`, `LOG_LEVEL`, `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`,
+`EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS`, `DEFAULT_FROM_EMAIL`, `EMAIL_CONTATO`,
+`ALERTA_EMAIL`, `GOOGLE_APPLICATION_CREDENTIALS`, `LIMITE_DIARIO_NOTICIAS` (3),
+`LIMITE_DIARIO_ARTIGOS` (10 por fonte), `NOTICIA_CORTE_RELATIVO` (0.5),
+`DIAS_PRIMEIRA_COLETA` (7) e `LIMITE_CARACTERES_TRADUCAO_DIA` (20000).
+
+- **`DEBUG` é falso por padrão.** Em desenvolvimento, copie `.env.example` para `.env`
+  (ele traz `DEBUG=true`). Sem `DEBUG=true`, o projeto assume produção: exige
+  `SECRET_KEY`, redireciona para HTTPS, usa cookies seguros e WhiteNoise.
+  Os testes (`pytest`) sempre rodam em modo de desenvolvimento.
+- `DATABASE_URL` vazio usa SQLite. Em produção, `DATABASE_SSL` liga sozinho.
+  Processos de coleta (GitHub Actions) também rodam em modo produção:
+  precisam de `SECRET_KEY` e `DATABASE_URL`.
+- Sem `EMAIL_HOST`, e-mails são impressos no terminal (backend de console).
+- Variáveis de ambiente já definidas no sistema têm prioridade sobre o `.env`.
+- `.env.example` não contém credenciais reais. Não versionar `.env`.
+- Hospedagem: `render.yaml`, `build.sh` e `docs/DEPLOY.md`.
 
 ## Comandos e testes
 
@@ -124,14 +137,15 @@ contém credenciais reais. Não versionar `.env`.
   `.venv/Scripts/Activate.ps1`.
 - `python manage.py migrate`
 - `python manage.py seed_demo` — cria 30 registros fictícios idempotentes.
+- `python manage.py carregar_categorias` — cria as categorias e palavras-chave da fixture
+  sem sobrescrever o que o autor editou (usa o `get_or_create`; roda em todo deploy).
 - `python manage.py runserver`
 - `python manage.py coletar --fonte todas --dry-run` — esqueleto sem rede.
 - `pytest` e `python manage.py check`.
 - Testes não acessam a internet; quando necessário, usar `responses` para simular HTTP.
 
-## Fora da Etapa 0
+## Fora do escopo da Fase 1
 
-Não implementados nesta fundação: coleta real, tradução, filtros e busca funcionais,
-login, vagas, eventos, favoritos, comunidade e telas finais. As definições de fontes,
+Não implementados: login, vagas, eventos, favoritos e comunidade. As definições de fontes,
 termos de uso e categorias que seguem pendentes no projeto continuam sujeitas à
 aprovação do autor.

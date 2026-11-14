@@ -1,33 +1,89 @@
 import os
+import sys
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
+from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".env")
 
-SECRET_KEY = os.getenv("SECRET_KEY", "chave-local-apenas-desenvolvimento")
-DEBUG = os.getenv("DEBUG", "true").lower() == "true"
-ALLOWED_HOSTS = [
-    host.strip()
-    for host in os.getenv("ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
-    if host.strip()
-]
-DATABASE_URL = os.getenv("DATABASE_URL", "")
-DATABASE_SSL = os.getenv("DATABASE_SSL", "false").lower() == "true"
-EMAIL_HOST = os.getenv("EMAIL_HOST", "")
-EMAIL_PORT = int(os.getenv("EMAIL_PORT", "587"))
-EMAIL_HOST_USER = os.getenv("EMAIL_HOST_USER", "")
-EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD", "")
-EMAIL_USE_TLS = os.getenv("EMAIL_USE_TLS", "true").lower() == "true"
-EMAIL_CONTATO = os.getenv("EMAIL_CONTATO", "")
-ALERTA_EMAIL = os.getenv("ALERTA_EMAIL", "")
-GOOGLE_APPLICATION_CREDENTIALS = os.getenv("GOOGLE_APPLICATION_CREDENTIALS", "")
-LIMITE_DIARIO_NOTICIAS = int(os.getenv("LIMITE_DIARIO_NOTICIAS", "3"))
-LIMITE_DIARIO_ARTIGOS = int(os.getenv("LIMITE_DIARIO_ARTIGOS", "10"))
-NOTICIA_CORTE_RELATIVO = float(os.getenv("NOTICIA_CORTE_RELATIVO", "0.5"))
-DIAS_PRIMEIRA_COLETA = int(os.getenv("DIAS_PRIMEIRA_COLETA", "7"))
+
+def env(nome, padrao=""):
+    """Lê uma variável de ambiente. Valor vazio equivale a variável não definida."""
+    valor = os.getenv(nome, "")
+    return valor if valor.strip() else padrao
+
+
+def env_bool(nome, padrao=False):
+    return env(nome, str(padrao)).strip().lower() in {"1", "true", "yes", "sim", "on"}
+
+
+def env_lista(nome, padrao=""):
+    return [item.strip() for item in env(nome, padrao).split(",") if item.strip()]
+
+
+# Em desenvolvimento, crie o arquivo .env a partir do .env.example (com DEBUG=true).
+# Sem DEBUG=true, o projeto assume produção e exige configuração segura.
+DEBUG = env_bool("DEBUG", False)
+EM_TESTE = "pytest" in sys.modules
+PRODUCAO = not DEBUG and not EM_TESTE
+
+SECRET_KEY = env("SECRET_KEY")
+if not SECRET_KEY:
+    if PRODUCAO:
+        raise ImproperlyConfigured(
+            "SECRET_KEY não definida. Em desenvolvimento, copie .env.example para .env "
+            "(com DEBUG=true). Em produção, defina SECRET_KEY nas variáveis de ambiente."
+        )
+    SECRET_KEY = "chave-local-apenas-desenvolvimento"
+
+# --- Hosts e origens confiáveis ---
+ALLOWED_HOSTS = env_lista("ALLOWED_HOSTS", "localhost,127.0.0.1")
+CSRF_TRUSTED_ORIGINS = env_lista("CSRF_TRUSTED_ORIGINS")
+RENDER_EXTERNAL_HOSTNAME = env("RENDER_EXTERNAL_HOSTNAME")  # definida pela Render
+if RENDER_EXTERNAL_HOSTNAME:
+    ALLOWED_HOSTS.append(RENDER_EXTERNAL_HOSTNAME)
+    CSRF_TRUSTED_ORIGINS.append(f"https://{RENDER_EXTERNAL_HOSTNAME}")
+
+# --- Segurança em produção ---
+SECURE_REFERRER_POLICY = "same-origin"
+if PRODUCAO:
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SECURE_SSL_REDIRECT = env_bool("SECURE_SSL_REDIRECT", True)
+    SECURE_REDIRECT_EXEMPT = [r"^saude/$"]  # a verificação de saúde pode vir por HTTP
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    # Comece com 1 hora. Depois que tudo funcionar em HTTPS, aumente (por exemplo, 31536000).
+    SECURE_HSTS_SECONDS = int(env("SECURE_HSTS_SECONDS", "3600"))
+
+# --- Banco de dados ---
+DATABASE_URL = env("DATABASE_URL")
+DATABASE_SSL = env_bool("DATABASE_SSL", PRODUCAO)  # em produção, exige SSL por padrão
+
+# --- E-mail ---
+EMAIL_HOST = env("EMAIL_HOST")
+EMAIL_PORT = int(env("EMAIL_PORT", "587"))
+EMAIL_HOST_USER = env("EMAIL_HOST_USER")
+EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD")
+EMAIL_USE_TLS = env_bool("EMAIL_USE_TLS", True)
+EMAIL_BACKEND = (
+    "django.core.mail.backends.smtp.EmailBackend"
+    if EMAIL_HOST
+    else "django.core.mail.backends.console.EmailBackend"
+)
+DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", EMAIL_HOST_USER or "nao-responder@localhost")
+EMAIL_CONTATO = env("EMAIL_CONTATO")
+ALERTA_EMAIL = env("ALERTA_EMAIL")
+
+# --- Coleta e tradução ---
+GOOGLE_APPLICATION_CREDENTIALS = env("GOOGLE_APPLICATION_CREDENTIALS")
+LIMITE_DIARIO_NOTICIAS = int(env("LIMITE_DIARIO_NOTICIAS", "3"))
+LIMITE_DIARIO_ARTIGOS = int(env("LIMITE_DIARIO_ARTIGOS", "10"))
+NOTICIA_CORTE_RELATIVO = float(env("NOTICIA_CORTE_RELATIVO", "0.5"))
+DIAS_PRIMEIRA_COLETA = int(env("DIAS_PRIMEIRA_COLETA", "7"))
+LIMITE_CARACTERES_TRADUCAO_DIA = int(env("LIMITE_CARACTERES_TRADUCAO_DIA", "20000"))
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -40,9 +96,9 @@ INSTALLED_APPS = [
     "conteudo",
     "coleta",
 ]
+
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
-    "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -50,38 +106,49 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
+if not DEBUG and not EM_TESTE:
+    # WhiteNoise serve os arquivos estáticos em produção (depois do collectstatic).
+    MIDDLEWARE.insert(1, "whitenoise.middleware.WhiteNoiseMiddleware")
+
 ROOT_URLCONF = "config.urls"
-TEMPLATES = [{
-    "BACKEND": "django.template.backends.django.DjangoTemplates",
-    "DIRS": [BASE_DIR / "templates"],
-    "APP_DIRS": True,
-    "OPTIONS": {"context_processors": [
-        "django.template.context_processors.request",
-        "django.contrib.auth.context_processors.auth",
-        "django.contrib.messages.context_processors.messages",
-    ]},
-}]
+TEMPLATES = [
+    {
+        "BACKEND": "django.template.backends.django.DjangoTemplates",
+        "DIRS": [BASE_DIR / "templates"],
+        "APP_DIRS": True,
+        "OPTIONS": {
+            "context_processors": [
+                "django.template.context_processors.request",
+                "django.contrib.auth.context_processors.auth",
+                "django.contrib.messages.context_processors.messages",
+            ],
+        },
+    },
+]
 WSGI_APPLICATION = "config.wsgi.application"
 ASGI_APPLICATION = "config.asgi.application"
 
 if DATABASE_URL.startswith(("postgres://", "postgresql://")):
     banco = urlparse(DATABASE_URL)
-    opcoes_banco = {"sslmode": "require"} if DATABASE_SSL else {}
-    DATABASES = {"default": {
-        "ENGINE": "django.db.backends.postgresql",
-        "NAME": unquote(banco.path.lstrip("/")),
-        "USER": unquote(banco.username or ""),
-        "PASSWORD": unquote(banco.password or ""),
-        "HOST": banco.hostname or "",
-        "PORT": banco.port or "",
-        "CONN_MAX_AGE": 60,
-        "OPTIONS": opcoes_banco,
-    }}
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.postgresql",
+            "NAME": unquote(banco.path.lstrip("/")),
+            "USER": unquote(banco.username or ""),
+            "PASSWORD": unquote(banco.password or ""),
+            "HOST": banco.hostname or "",
+            "PORT": banco.port or "",
+            "CONN_MAX_AGE": 60,
+            "OPTIONS": {"sslmode": "require"} if DATABASE_SSL else {},
+        },
+    }
 else:
-    DATABASES = {"default": {
-        "ENGINE": "django.db.backends.sqlite3",
-        "NAME": BASE_DIR / "db.sqlite3",
-    }}
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.sqlite3",
+            "NAME": BASE_DIR / "db.sqlite3",
+        },
+    }
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
@@ -89,17 +156,30 @@ AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
     {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
 ]
+
 LANGUAGE_CODE = "pt-br"
 TIME_ZONE = "America/Sao_Paulo"
 USE_I18N = True
 USE_TZ = True
+
 STATIC_URL = "static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]
 STATIC_ROOT = BASE_DIR / "staticfiles"
-STATIC_STORAGE = (
-    "whitenoise.storage.CompressedManifestStaticFilesStorage"
-    if not DEBUG
-    else "django.contrib.staticfiles.storage.StaticFilesStorage"
-)
-STORAGES = {"staticfiles": {"BACKEND": STATIC_STORAGE}}
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {
+        "BACKEND": (
+            "django.contrib.staticfiles.storage.StaticFilesStorage"
+            if DEBUG or EM_TESTE
+            else "whitenoise.storage.CompressedManifestStaticFilesStorage"
+        ),
+    },
+}
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "handlers": {"console": {"class": "logging.StreamHandler"}},
+    "root": {"handlers": ["console"], "level": env("LOG_LEVEL", "INFO")},
+}

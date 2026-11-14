@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: bom-dia-dev
+    runtime: python
+    plan: free
+    buildCommand: "bash build.sh"
+    startCommand: "gunicorn config.wsgi:application"
+    healthCheckPath: /saude/
+    envVars:
+      - key: DEBUG
+        value: "false"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_SSL
+        value: "true"
+      - key: EMAIL_CONTATO
+        sync: false
