@@ -1,50 +1,1218 @@
 [
-  {"model":"conteudo.categoria","pk":1,"fields":{"nome":"IA","slug":"ia","ordem":1}},
-  {"model":"conteudo.categoria","pk":2,"fields":{"nome":"Engenharia","slug":"engenharia","ordem":2}},
-  {"model":"conteudo.categoria","pk":3,"fields":{"nome":"Dados","slug":"dados","ordem":3}},
-  {"model":"conteudo.palavrachave","pk":1,"fields":{"palavra":"inteligência artificial","categoria":1}},
-  {"model":"conteudo.palavrachave","pk":2,"fields":{"palavra":"aprendizado de máquina","categoria":1}},
-  {"model":"conteudo.palavrachave","pk":3,"fields":{"palavra":"aprendizado profundo","categoria":1}},
-  {"model":"conteudo.palavrachave","pk":4,"fields":{"palavra":"redes neurais","categoria":1}},
-  {"model":"conteudo.palavrachave","pk":5,"fields":{"palavra":"modelo de linguagem","categoria":1}},
-  {"model":"conteudo.palavrachave","pk":6,"fields":{"palavra":"geração aumentada por recuperação","categoria":1}},
-  {"model":"conteudo.palavrachave","pk":7,"fields":{"palavra":"visão computacional","categoria":1}},
-  {"model":"conteudo.palavrachave","pk":8,"fields":{"palavra":"processamento de linguagem natural","categoria":1}},
-  {"model":"conteudo.palavrachave","pk":9,"fields":{"palavra":"inteligência artificial generativa","categoria":1}},
-  {"model":"conteudo.palavrachave","pk":10,"fields":{"palavra":"agente de IA","categoria":1}},
-  {"model":"conteudo.palavrachave","pk":11,"fields":{"palavra":"artificial intelligence","categoria":1}},
-  {"model":"conteudo.palavrachave","pk":12,"fields":{"palavra":"machine learning","categoria":1}},
-  {"model":"conteudo.palavrachave","pk":13,"fields":{"palavra":"deep learning","categoria":1}},
-  {"model":"conteudo.palavrachave","pk":14,"fields":{"palavra":"large language model","categoria":1}},
-  {"model":"conteudo.palavrachave","pk":15,"fields":{"palavra":"generative AI","categoria":1}},
-  {"model":"conteudo.palavrachave","pk":16,"fields":{"palavra":"software engineering","categoria":2}},
-  {"model":"conteudo.palavrachave","pk":17,"fields":{"palavra":"engenharia de software","categoria":2}},
-  {"model":"conteudo.palavrachave","pk":18,"fields":{"palavra":"programação","categoria":2}},
-  {"model":"conteudo.palavrachave","pk":19,"fields":{"palavra":"desenvolvimento de software","categoria":2}},
-  {"model":"conteudo.palavrachave","pk":20,"fields":{"palavra":"linguagem de programação","categoria":2}},
-  {"model":"conteudo.palavrachave","pk":21,"fields":{"palavra":"código aberto","categoria":2}},
-  {"model":"conteudo.palavrachave","pk":22,"fields":{"palavra":"arquitetura de software","categoria":2}},
-  {"model":"conteudo.palavrachave","pk":23,"fields":{"palavra":"desenvolvedor","categoria":2}},
-  {"model":"conteudo.palavrachave","pk":24,"fields":{"palavra":"DevOps","categoria":2}},
-  {"model":"conteudo.palavrachave","pk":25,"fields":{"palavra":"software development","categoria":2}},
-  {"model":"conteudo.palavrachave","pk":26,"fields":{"palavra":"programming","categoria":2}},
-  {"model":"conteudo.palavrachave","pk":27,"fields":{"palavra":"open source","categoria":2}},
-  {"model":"conteudo.palavrachave","pk":28,"fields":{"palavra":"software architecture","categoria":2}},
-  {"model":"conteudo.palavrachave","pk":29,"fields":{"palavra":"developer tools","categoria":2}},
-  {"model":"conteudo.palavrachave","pk":30,"fields":{"palavra":"continuous integration","categoria":2}},
-  {"model":"conteudo.palavrachave","pk":31,"fields":{"palavra":"dados","categoria":3}},
-  {"model":"conteudo.palavrachave","pk":32,"fields":{"palavra":"banco de dados","categoria":3}},
-  {"model":"conteudo.palavrachave","pk":33,"fields":{"palavra":"ciência de dados","categoria":3}},
-  {"model":"conteudo.palavrachave","pk":34,"fields":{"palavra":"análise de dados","categoria":3}},
-  {"model":"conteudo.palavrachave","pk":35,"fields":{"palavra":"engenharia de dados","categoria":3}},
-  {"model":"conteudo.palavrachave","pk":36,"fields":{"palavra":"modelagem preditiva","categoria":3}},
-  {"model":"conteudo.palavrachave","pk":37,"fields":{"palavra":"big data","categoria":3}},
-  {"model":"conteudo.palavrachave","pk":38,"fields":{"palavra":"data warehouse","categoria":3}},
-  {"model":"conteudo.palavrachave","pk":39,"fields":{"palavra":"data lake","categoria":3}},
-  {"model":"conteudo.palavrachave","pk":40,"fields":{"palavra":"SQL","categoria":3}},
-  {"model":"conteudo.palavrachave","pk":41,"fields":{"palavra":"data science","categoria":3}},
-  {"model":"conteudo.palavrachave","pk":42,"fields":{"palavra":"data analysis","categoria":3}},
-  {"model":"conteudo.palavrachave","pk":43,"fields":{"palavra":"data engineering","categoria":3}},
-  {"model":"conteudo.palavrachave","pk":44,"fields":{"palavra":"database","categoria":3}},
-  {"model":"conteudo.palavrachave","pk":45,"fields":{"palavra":"analytics","categoria":3}}
+  {
+    "model": "conteudo.categoria",
+    "pk": 1,
+    "fields": {
+      "nome": "IA",
+      "slug": "ia",
+      "ordem": 1
+    }
+  },
+  {
+    "model": "conteudo.categoria",
+    "pk": 2,
+    "fields": {
+      "nome": "Engenharia",
+      "slug": "engenharia",
+      "ordem": 2
+    }
+  },
+  {
+    "model": "conteudo.categoria",
+    "pk": 3,
+    "fields": {
+      "nome": "Dados",
+      "slug": "dados",
+      "ordem": 3
+    }
+  },
+  {
+    "model": "conteudo.categoria",
+    "pk": 4,
+    "fields": {
+      "nome": "Segurança",
+      "slug": "seguranca",
+      "ordem": 4
+    }
+  },
+  {
+    "model": "conteudo.categoria",
+    "pk": 5,
+    "fields": {
+      "nome": "Web e Mobile",
+      "slug": "web-mobile",
+      "ordem": 5
+    }
+  },
+  {
+    "model": "conteudo.categoria",
+    "pk": 6,
+    "fields": {
+      "nome": "Nuvem e DevOps",
+      "slug": "nuvem-devops",
+      "ordem": 6
+    }
+  },
+  {
+    "model": "conteudo.categoria",
+    "pk": 7,
+    "fields": {
+      "nome": "Hardware",
+      "slug": "hardware",
+      "ordem": 7
+    }
+  },
+  {
+    "model": "conteudo.categoria",
+    "pk": 8,
+    "fields": {
+      "nome": "Mercado",
+      "slug": "mercado",
+      "ordem": 8
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 1,
+    "fields": {
+      "palavra": "inteligência artificial",
+      "categoria": 1
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 2,
+    "fields": {
+      "palavra": "aprendizado de máquina",
+      "categoria": 1
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 3,
+    "fields": {
+      "palavra": "aprendizado profundo",
+      "categoria": 1
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 4,
+    "fields": {
+      "palavra": "redes neurais",
+      "categoria": 1
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 5,
+    "fields": {
+      "palavra": "modelo de linguagem",
+      "categoria": 1
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 6,
+    "fields": {
+      "palavra": "geração aumentada por recuperação",
+      "categoria": 1
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 7,
+    "fields": {
+      "palavra": "visão computacional",
+      "categoria": 1
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 8,
+    "fields": {
+      "palavra": "processamento de linguagem natural",
+      "categoria": 1
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 9,
+    "fields": {
+      "palavra": "inteligência artificial generativa",
+      "categoria": 1
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 10,
+    "fields": {
+      "palavra": "agente de IA",
+      "categoria": 1
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 11,
+    "fields": {
+      "palavra": "artificial intelligence",
+      "categoria": 1
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 12,
+    "fields": {
+      "palavra": "machine learning",
+      "categoria": 1
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 13,
+    "fields": {
+      "palavra": "deep learning",
+      "categoria": 1
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 14,
+    "fields": {
+      "palavra": "large language model",
+      "categoria": 1
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 15,
+    "fields": {
+      "palavra": "generative AI",
+      "categoria": 1
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 16,
+    "fields": {
+      "palavra": "software engineering",
+      "categoria": 2
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 17,
+    "fields": {
+      "palavra": "engenharia de software",
+      "categoria": 2
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 18,
+    "fields": {
+      "palavra": "programação",
+      "categoria": 2
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 19,
+    "fields": {
+      "palavra": "desenvolvimento de software",
+      "categoria": 2
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 20,
+    "fields": {
+      "palavra": "linguagem de programação",
+      "categoria": 2
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 21,
+    "fields": {
+      "palavra": "código aberto",
+      "categoria": 2
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 22,
+    "fields": {
+      "palavra": "arquitetura de software",
+      "categoria": 2
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 23,
+    "fields": {
+      "palavra": "desenvolvedor",
+      "categoria": 2
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 24,
+    "fields": {
+      "palavra": "DevOps",
+      "categoria": 2
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 25,
+    "fields": {
+      "palavra": "software development",
+      "categoria": 2
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 26,
+    "fields": {
+      "palavra": "programming",
+      "categoria": 2
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 27,
+    "fields": {
+      "palavra": "open source",
+      "categoria": 2
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 28,
+    "fields": {
+      "palavra": "software architecture",
+      "categoria": 2
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 29,
+    "fields": {
+      "palavra": "developer tools",
+      "categoria": 2
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 30,
+    "fields": {
+      "palavra": "continuous integration",
+      "categoria": 2
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 31,
+    "fields": {
+      "palavra": "dados",
+      "categoria": 3
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 32,
+    "fields": {
+      "palavra": "banco de dados",
+      "categoria": 3
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 33,
+    "fields": {
+      "palavra": "ciência de dados",
+      "categoria": 3
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 34,
+    "fields": {
+      "palavra": "análise de dados",
+      "categoria": 3
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 35,
+    "fields": {
+      "palavra": "engenharia de dados",
+      "categoria": 3
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 36,
+    "fields": {
+      "palavra": "modelagem preditiva",
+      "categoria": 3
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 37,
+    "fields": {
+      "palavra": "big data",
+      "categoria": 3
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 38,
+    "fields": {
+      "palavra": "data warehouse",
+      "categoria": 3
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 39,
+    "fields": {
+      "palavra": "data lake",
+      "categoria": 3
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 40,
+    "fields": {
+      "palavra": "SQL",
+      "categoria": 3
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 41,
+    "fields": {
+      "palavra": "data science",
+      "categoria": 3
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 42,
+    "fields": {
+      "palavra": "data analysis",
+      "categoria": 3
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 43,
+    "fields": {
+      "palavra": "data engineering",
+      "categoria": 3
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 44,
+    "fields": {
+      "palavra": "database",
+      "categoria": 3
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 45,
+    "fields": {
+      "palavra": "analytics",
+      "categoria": 3
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 46,
+    "fields": {
+      "palavra": "ChatGPT",
+      "categoria": 1
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 47,
+    "fields": {
+      "palavra": "OpenAI",
+      "categoria": 1
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 48,
+    "fields": {
+      "palavra": "LLM",
+      "categoria": 1
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 49,
+    "fields": {
+      "palavra": "LLMs",
+      "categoria": 1
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 50,
+    "fields": {
+      "palavra": "chatbot",
+      "categoria": 1
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 51,
+    "fields": {
+      "palavra": "neural network",
+      "categoria": 1
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 52,
+    "fields": {
+      "palavra": "AI agent",
+      "categoria": 1
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 53,
+    "fields": {
+      "palavra": "Python",
+      "categoria": 2
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 54,
+    "fields": {
+      "palavra": "Rust",
+      "categoria": 2
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 55,
+    "fields": {
+      "palavra": "Golang",
+      "categoria": 2
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 56,
+    "fields": {
+      "palavra": "Java",
+      "categoria": 2
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 57,
+    "fields": {
+      "palavra": "C++",
+      "categoria": 2
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 58,
+    "fields": {
+      "palavra": "Linux",
+      "categoria": 2
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 59,
+    "fields": {
+      "palavra": "kernel",
+      "categoria": 2
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 60,
+    "fields": {
+      "palavra": "compiler",
+      "categoria": 2
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 61,
+    "fields": {
+      "palavra": "compilador",
+      "categoria": 2
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 62,
+    "fields": {
+      "palavra": "sistema operacional",
+      "categoria": 2
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 63,
+    "fields": {
+      "palavra": "operating system",
+      "categoria": 2
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 64,
+    "fields": {
+      "palavra": "GitHub",
+      "categoria": 2
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 65,
+    "fields": {
+      "palavra": "API",
+      "categoria": 2
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 66,
+    "fields": {
+      "palavra": "PostgreSQL",
+      "categoria": 3
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 67,
+    "fields": {
+      "palavra": "MySQL",
+      "categoria": 3
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 68,
+    "fields": {
+      "palavra": "SQLite",
+      "categoria": 3
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 69,
+    "fields": {
+      "palavra": "segurança da informação",
+      "categoria": 4
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 70,
+    "fields": {
+      "palavra": "cibersegurança",
+      "categoria": 4
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 71,
+    "fields": {
+      "palavra": "vulnerabilidade",
+      "categoria": 4
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 72,
+    "fields": {
+      "palavra": "ataque cibernético",
+      "categoria": 4
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 73,
+    "fields": {
+      "palavra": "criptografia",
+      "categoria": 4
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 74,
+    "fields": {
+      "palavra": "vazamento de dados",
+      "categoria": 4
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 75,
+    "fields": {
+      "palavra": "information security",
+      "categoria": 4
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 76,
+    "fields": {
+      "palavra": "cybersecurity",
+      "categoria": 4
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 77,
+    "fields": {
+      "palavra": "vulnerability",
+      "categoria": 4
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 78,
+    "fields": {
+      "palavra": "ransomware",
+      "categoria": 4
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 79,
+    "fields": {
+      "palavra": "malware",
+      "categoria": 4
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 80,
+    "fields": {
+      "palavra": "phishing",
+      "categoria": 4
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 81,
+    "fields": {
+      "palavra": "zero-day",
+      "categoria": 4
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 82,
+    "fields": {
+      "palavra": "data breach",
+      "categoria": 4
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 83,
+    "fields": {
+      "palavra": "encryption",
+      "categoria": 4
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 84,
+    "fields": {
+      "palavra": "CVE",
+      "categoria": 4
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 85,
+    "fields": {
+      "palavra": "desenvolvimento web",
+      "categoria": 5
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 86,
+    "fields": {
+      "palavra": "front-end",
+      "categoria": 5
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 87,
+    "fields": {
+      "palavra": "back-end",
+      "categoria": 5
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 88,
+    "fields": {
+      "palavra": "navegador",
+      "categoria": 5
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 89,
+    "fields": {
+      "palavra": "aplicativo móvel",
+      "categoria": 5
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 90,
+    "fields": {
+      "palavra": "web development",
+      "categoria": 5
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 91,
+    "fields": {
+      "palavra": "frontend",
+      "categoria": 5
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 92,
+    "fields": {
+      "palavra": "backend",
+      "categoria": 5
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 93,
+    "fields": {
+      "palavra": "browser",
+      "categoria": 5
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 94,
+    "fields": {
+      "palavra": "JavaScript",
+      "categoria": 5
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 95,
+    "fields": {
+      "palavra": "TypeScript",
+      "categoria": 5
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 96,
+    "fields": {
+      "palavra": "React",
+      "categoria": 5
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 97,
+    "fields": {
+      "palavra": "React Native",
+      "categoria": 5
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 98,
+    "fields": {
+      "palavra": "WebAssembly",
+      "categoria": 5
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 99,
+    "fields": {
+      "palavra": "Node.js",
+      "categoria": 5
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 100,
+    "fields": {
+      "palavra": "mobile app",
+      "categoria": 5
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 101,
+    "fields": {
+      "palavra": "Android",
+      "categoria": 5
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 102,
+    "fields": {
+      "palavra": "iOS",
+      "categoria": 5
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 103,
+    "fields": {
+      "palavra": "Kotlin",
+      "categoria": 5
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 104,
+    "fields": {
+      "palavra": "Flutter",
+      "categoria": 5
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 105,
+    "fields": {
+      "palavra": "computação em nuvem",
+      "categoria": 6
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 106,
+    "fields": {
+      "palavra": "nuvem",
+      "categoria": 6
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 107,
+    "fields": {
+      "palavra": "infraestrutura como código",
+      "categoria": 6
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 108,
+    "fields": {
+      "palavra": "cloud computing",
+      "categoria": 6
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 109,
+    "fields": {
+      "palavra": "AWS",
+      "categoria": 6
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 110,
+    "fields": {
+      "palavra": "Azure",
+      "categoria": 6
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 111,
+    "fields": {
+      "palavra": "Google Cloud",
+      "categoria": 6
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 112,
+    "fields": {
+      "palavra": "Kubernetes",
+      "categoria": 6
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 113,
+    "fields": {
+      "palavra": "Docker",
+      "categoria": 6
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 114,
+    "fields": {
+      "palavra": "container",
+      "categoria": 6
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 115,
+    "fields": {
+      "palavra": "Terraform",
+      "categoria": 6
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 116,
+    "fields": {
+      "palavra": "CI/CD",
+      "categoria": 6
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 117,
+    "fields": {
+      "palavra": "serverless",
+      "categoria": 6
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 118,
+    "fields": {
+      "palavra": "observabilidade",
+      "categoria": 6
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 119,
+    "fields": {
+      "palavra": "observability",
+      "categoria": 6
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 120,
+    "fields": {
+      "palavra": "site reliability",
+      "categoria": 6
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 121,
+    "fields": {
+      "palavra": "hardware",
+      "categoria": 7
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 122,
+    "fields": {
+      "palavra": "semicondutor",
+      "categoria": 7
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 123,
+    "fields": {
+      "palavra": "semiconductor",
+      "categoria": 7
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 124,
+    "fields": {
+      "palavra": "processador",
+      "categoria": 7
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 125,
+    "fields": {
+      "palavra": "processor",
+      "categoria": 7
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 126,
+    "fields": {
+      "palavra": "GPU",
+      "categoria": 7
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 127,
+    "fields": {
+      "palavra": "CPU",
+      "categoria": 7
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 128,
+    "fields": {
+      "palavra": "chip",
+      "categoria": 7
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 129,
+    "fields": {
+      "palavra": "chips",
+      "categoria": 7
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 130,
+    "fields": {
+      "palavra": "Raspberry Pi",
+      "categoria": 7
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 131,
+    "fields": {
+      "palavra": "RISC-V",
+      "categoria": 7
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 132,
+    "fields": {
+      "palavra": "data center",
+      "categoria": 7
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 133,
+    "fields": {
+      "palavra": "datacenter",
+      "categoria": 7
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 134,
+    "fields": {
+      "palavra": "computação quântica",
+      "categoria": 7
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 135,
+    "fields": {
+      "palavra": "quantum computing",
+      "categoria": 7
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 136,
+    "fields": {
+      "palavra": "big tech",
+      "categoria": 8
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 137,
+    "fields": {
+      "palavra": "startup",
+      "categoria": 8
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 138,
+    "fields": {
+      "palavra": "startups",
+      "categoria": 8
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 139,
+    "fields": {
+      "palavra": "layoffs",
+      "categoria": 8
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 140,
+    "fields": {
+      "palavra": "mercado de tecnologia",
+      "categoria": 8
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 141,
+    "fields": {
+      "palavra": "tech industry",
+      "categoria": 8
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 142,
+    "fields": {
+      "palavra": "indústria de tecnologia",
+      "categoria": 8
+    }
+  },
+  {
+    "model": "conteudo.palavrachave",
+    "pk": 143,
+    "fields": {
+      "palavra": "Silicon Valley",
+      "categoria": 8
+    }
+  }
 ]

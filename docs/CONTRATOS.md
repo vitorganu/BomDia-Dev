@@ -1,4 +1,4 @@
-# Contratos entre áreas — Etapa 0
+# Contratos entre áreas — atualizado na Etapa 1
 
 Este documento registra as interfaces estáveis entregues nesta etapa. Mudanças
 incompatíveis devem ser coordenadas entre as áreas.
@@ -14,7 +14,9 @@ incompatíveis devem ser coordenadas entre as áreas.
 - `ItemConteudo`: `tipo` (`noticia` ou `artigo`), `titulo_original`, `titulo_pt`,
   `resumo_original`, `resumo_pt`, `idioma_original`, `traduzido`, `autor`, `fonte`,
   `url_original` única, `publicado_em`, `coletado_em`, `relevancia`, M2M `categorias`
-  e `publicado`. `autor_exibicao` fornece “Não informado” quando autor é vazio.
+  e `publicado`. `autor_exibicao` fornece “Não informado” quando autor é vazio;
+  `titulo_exibicao` e `resumo_exibicao` devolvem o texto em português quando
+  preenchido e, senão, o original.
 - Conteúdo integral de terceiros não deve ser guardado nem exibido. Use título,
   resumo curto, nome da fonte e link original.
 - Coletores devem usar `url_original` como identificador para evitar duplicidade.
@@ -47,8 +49,16 @@ incompatíveis devem ser coordenadas entre as áreas.
   `conteudo/lista.html` e `conteudo/detalhe.html`.
 - `base.html` é o template comum em `templates/base.html`.
 - Home recebe `noticias_recentes` e `artigos_recentes` (5 itens por lista).
-- Listas recebem `tipo`, `titulo_pagina`, `destaque` (None nesta etapa), `pagina`
-  (Django paginator, 20 itens), `categorias`, `categoria_atual` e `termo`.
+- Listas (`/noticias/` e `/artigos/`) aceitam os parâmetros `?categoria=<slug>`,
+  `?q=<texto>` e `?pagina=<n>`, que funcionam juntos. Recebem: `tipo`,
+  `titulo_pagina`, `destaque` (item mais relevante dos últimos 7 dias, dentro da
+  categoria escolhida; `None` se não houver ou se houver busca), `pagina` (Django
+  paginator, 20 itens), `categorias` (todas, em ordem), `categoria_atual` (slug ou
+  vazio; slug desconhecido é ignorado), `termo` (texto da busca, até 100 caracteres)
+  e `parametros_url` (querystring com categoria e busca, **sem** a página, para os
+  links de paginação: `?{{ parametros_url }}&pagina=2`; pode vir vazia).
+- A busca procura o texto (sem diferenciar maiúsculas) no título, no resumo e no autor.
+  A busca sem diferenciar acentos não é suportada nesta etapa.
 - Detalhe recebe `item` e `tipo`. Contato recebe `email_contato`.
 - Arquivos CSS: `static/css/tokens.css`, `static/css/base.css` e
   `static/css/componentes.css`.
@@ -57,6 +67,10 @@ incompatíveis devem ser coordenadas entre as áreas.
 
 - `conteudo.selectors.recentes(tipo, n)`: queryset limitado aos itens publicados,
   ordenado por `-publicado_em, -id`.
+- `conteudo.selectors.listar(tipo, categoria_slug="", termo="")`: itens publicados
+  filtrados por categoria e por busca de texto.
+- `conteudo.selectors.destaque(tipo, categoria_slug="", dias=7)`: item de maior
+  relevância entre os publicados nos últimos `dias` dias, ou `None`.
 - `coleta.coletores.base.ItemColetado`: dataclass com título, URL, data, autor,
   resumo e relevância.
 - `coleta.coletores.base.ColetorBase.coletar() -> list[ItemColetado]` é o método
@@ -65,10 +79,28 @@ incompatíveis devem ser coordenadas entre as áreas.
 - `python manage.py coletar --fonte todas --dry-run` aceita esses argumentos,
   mas ainda não consulta fontes nem grava itens.
 
+## Regras para coletores
+
+- Aceitar só URLs `http` e `https` em `url_original`. Qualquer outro esquema
+  (por exemplo `javascript:`) descarta o item, porque a URL vira um link no site.
+- Respeitar os limites dos campos: título até 300 caracteres, resumo até 300,
+  autor até 160 e URL até 1000. Truncar o resumo em vez de recusar o item.
+- Criar itens com `get_or_create(url_original=...)`. Para um item que já existe,
+  atualizar no máximo `relevancia`. **Nunca alterar `publicado`**: o autor pode ter
+  despublicado o item por um pedido de remoção, e a coleta do dia seguinte não pode
+  publicá-lo de novo.
+- Coletar só de `Fonte` com `ativa=True` e `termos_verificados=True`. Em
+  `--dry-run` essa regra não se aplica.
+- Palavras-chave: busca de palavra inteira (não casar “java” dentro de “javascript”),
+  sem diferenciar maiúsculas nem acentos, escapando caracteres especiais como em
+  `C++`, `Node.js` e `CI/CD`. Um item entra em todas as categorias que casarem.
+
 ## Categorias iniciais
 
 `conteudo/fixtures/categorias_iniciais.json` e `docs/CATEGORIAS.md` contêm a
-proposta de IA, Engenharia e Dados. A lista requer aprovação do autor antes de
+proposta ampliada de 8 categorias (IA, Engenharia, Dados, Segurança, Web e Mobile,
+Nuvem e DevOps, Hardware e Mercado). Para carregar ou atualizar no banco local:
+`python manage.py loaddata categorias_iniciais`. A lista requer aprovação do autor antes de
 ser considerada definitiva. `seed_demo` carrega esse fixture se o catálogo estiver vazio.
 
 ## Configuração e ambiente
@@ -84,7 +116,12 @@ contém credenciais reais. Não versionar `.env`.
 
 ## Comandos e testes
 
-- `python -m pip install -r requirements.txt`
+- O projeto usa **Python 3.13** (o 3.15 ainda não compila uma dependência de teste).
+  O arquivo `.python-version` fixa a versão para o `uv`.
+- Sem ativar ambiente: `uv run --python 3.13 --with-requirements requirements.txt <comando>`,
+  por exemplo `... python manage.py runserver` ou `... pytest`.
+- Com ambiente: `uv venv --python 3.13`, `uv pip install -r requirements.txt` e
+  `.venv/Scripts/Activate.ps1`.
 - `python manage.py migrate`
 - `python manage.py seed_demo` — cria 30 registros fictícios idempotentes.
 - `python manage.py runserver`
