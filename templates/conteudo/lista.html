@@ -1,40 +1,28 @@
 {% extends 'base.html' %}
 
-{% block titulo %}{{ titulo }} — Bom Dia, Dev{% endblock %}
+{% block titulo %}{{ titulo_pagina }} — Bom Dia, Dev{% endblock %}
 
 {% block conteudo %}
 
-  <h1>{{ titulo }}</h1>
+  <h1>{{ titulo_pagina }}</h1>
 
   <!-- Chips de categoria -->
-  <div class="chips" role="list" aria-label="Filtrar por categoria">
-    {% if tipo == 'noticia' %}
-    <a href="{% url 'noticias' %}{% if termo %}?q={{ termo }}{% endif %}"
-       class="chip{% if not categoria_atual %} chip--ativo{% endif %}"
-       role="listitem"
-       {% if not categoria_atual %}aria-current="true"{% endif %}>Todos</a>
+  {% if tipo == 'noticia' %}{% url 'noticias' as url_lista %}{% else %}{% url 'artigos' as url_lista %}{% endif %}
+  <ul class="chips" role="list" aria-label="Filtrar por categoria">
+    <li>
+      <a href="{{ url_lista }}{% if termo %}?q={{ termo|urlencode }}{% endif %}"
+         class="chip{% if not categoria_atual %} chip--ativo{% endif %}"{% if not categoria_atual %} aria-current="true"{% endif %}>Todos</a>
+    </li>
     {% for cat in categorias %}
-    <a href="{% url 'noticias' %}?categoria={{ cat.slug }}{% if termo %}&q={{ termo }}{% endif %}"
-       class="chip{% if categoria_atual == cat.slug %} chip--ativo{% endif %}"
-       role="listitem"
-       {% if categoria_atual == cat.slug %}aria-current="true"{% endif %}>{{ cat.nome }}</a>
+    <li>
+      <a href="{{ url_lista }}?categoria={{ cat.slug }}{% if termo %}&amp;q={{ termo|urlencode }}{% endif %}"
+         class="chip{% if categoria_atual == cat.slug %} chip--ativo{% endif %}"{% if categoria_atual == cat.slug %} aria-current="true"{% endif %}>{{ cat.nome }}</a>
+    </li>
     {% endfor %}
-    {% else %}
-    <a href="{% url 'artigos' %}{% if termo %}?q={{ termo }}{% endif %}"
-       class="chip{% if not categoria_atual %} chip--ativo{% endif %}"
-       role="listitem"
-       {% if not categoria_atual %}aria-current="true"{% endif %}>Todos</a>
-    {% for cat in categorias %}
-    <a href="{% url 'artigos' %}?categoria={{ cat.slug }}{% if termo %}&q={{ termo }}{% endif %}"
-       class="chip{% if categoria_atual == cat.slug %} chip--ativo{% endif %}"
-       role="listitem"
-       {% if categoria_atual == cat.slug %}aria-current="true"{% endif %}>{{ cat.nome }}</a>
-    {% endfor %}
-    {% endif %}
-  </div>
+  </ul>
 
   <!-- Campo de busca -->
-  <form class="busca" method="get" role="search" aria-label="Buscar {{ titulo|lower }}">
+  <form class="busca" method="get" role="search" aria-label="Buscar {{ titulo_pagina|lower }}">
     {% if categoria_atual %}
     <input type="hidden" name="categoria" value="{{ categoria_atual }}">
     {% endif %}
