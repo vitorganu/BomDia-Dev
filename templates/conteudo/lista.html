@@ -115,11 +115,11 @@
   {% if pagina.paginator.num_pages > 1 %}
   <nav class="paginacao" aria-label="Paginação">
     {% if pagina.has_previous %}
-    <a href="?pagina={{ pagina.previous_page_number }}&{{ parametros_url }}" class="paginacao__link">← Anterior</a>
+    <a href="?pagina={{ pagina.previous_page_number }}{% if parametros_url %}&{{ parametros_url }}{% endif %}" class="paginacao__link">← Anterior</a>
     {% endif %}
     <span class="paginacao__info">Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</span>
     {% if pagina.has_next %}
-    <a href="?pagina={{ pagina.next_page_number }}&{{ parametros_url }}" class="paginacao__link">Próxima →</a>
+    <a href="?pagina={{ pagina.next_page_number }}{% if parametros_url %}&{{ parametros_url }}{% endif %}" class="paginacao__link">Próxima →</a>
     {% endif %}
   </nav>
   {% endif %}
