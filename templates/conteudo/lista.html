@@ -1,45 +1,141 @@
 {% extends 'base.html' %}
 
-{% block titulo %}{{ titulo_pagina }} | Bom Dia, Dev{% endblock %}
+{% block titulo %}{{ titulo }} — Bom Dia, Dev{% endblock %}
 
 {% block conteudo %}
-  <h1 class="pagina-titulo">{{ titulo_pagina }}</h1>
 
-  {% if pagina %}
-  <ul class="lista-cartoes">
-    {% for item in pagina %}
-    <li>
-      <article class="cartao">
-        <a href="{% if tipo == 'noticia' %}{% url 'noticia_detalhe' item.pk %}{% else %}{% url 'artigo_detalhe' item.pk %}{% endif %}" class="cartao__link">
-          <h2 class="cartao__titulo">{{ item.titulo_exibicao }}</h2>
-          {% if item.resumo_exibicao %}
-          <p class="cartao__resumo">{{ item.resumo_exibicao }}</p>
-          {% endif %}
-        </a>
-        <div class="cartao__meta">
-          <span class="cartao__autor">{{ item.autor_exibicao }}</span>
-          <span class="cartao__separador" aria-hidden="true">·</span>
-          <time class="cartao__data" datetime="{{ item.publicado_em|date:'Y-m-d' }}">{{ item.publicado_em|date:'d/m/Y' }}</time>
-          <span class="cartao__separador" aria-hidden="true">·</span>
-          <span class="cartao__fonte">{{ item.fonte.nome }}</span>
-        </div>
-      </article>
-    </li>
+  <h1>{{ titulo }}</h1>
+
+  <!-- Chips de categoria -->
+  <div class="chips" role="list" aria-label="Filtrar por categoria">
+    {% if tipo == 'noticia' %}
+    <a href="{% url 'noticias' %}{% if termo %}?q={{ termo }}{% endif %}"
+       class="chip{% if not categoria_atual %} chip--ativo{% endif %}"
+       role="listitem"
+       {% if not categoria_atual %}aria-current="true"{% endif %}>Todos</a>
+    {% for cat in categorias %}
+    <a href="{% url 'noticias' %}?categoria={{ cat.slug }}{% if termo %}&q={{ termo }}{% endif %}"
+       class="chip{% if categoria_atual == cat.slug %} chip--ativo{% endif %}"
+       role="listitem"
+       {% if categoria_atual == cat.slug %}aria-current="true"{% endif %}>{{ cat.nome }}</a>
     {% endfor %}
-  </ul>
-  {% else %}
-  <p class="vazio">Nenhum conteúdo publicado ainda.</p>
+    {% else %}
+    <a href="{% url 'artigos' %}{% if termo %}?q={{ termo }}{% endif %}"
+       class="chip{% if not categoria_atual %} chip--ativo{% endif %}"
+       role="listitem"
+       {% if not categoria_atual %}aria-current="true"{% endif %}>Todos</a>
+    {% for cat in categorias %}
+    <a href="{% url 'artigos' %}?categoria={{ cat.slug }}{% if termo %}&q={{ termo }}{% endif %}"
+       class="chip{% if categoria_atual == cat.slug %} chip--ativo{% endif %}"
+       role="listitem"
+       {% if categoria_atual == cat.slug %}aria-current="true"{% endif %}>{{ cat.nome }}</a>
+    {% endfor %}
+    {% endif %}
+  </div>
+
+  <!-- Campo de busca -->
+  <form class="busca" method="get" role="search" aria-label="Buscar {{ titulo|lower }}">
+    {% if categoria_atual %}
+    <input type="hidden" name="categoria" value="{{ categoria_atual }}">
+    {% endif %}
+    <label for="campo-busca" class="sr-only">
+      {% if tipo == 'noticia' %}Pesquisa por Notícia ou Autor{% else %}Pesquisa por Artigo ou Autor{% endif %}
+    </label>
+    <input
+      id="campo-busca"
+      class="busca__input"
+      type="search"
+      name="q"
+      value="{{ termo }}"
+      placeholder="{% if tipo == 'noticia' %}Pesquisa por Notícia ou Autor{% else %}Pesquisa por Artigo ou Autor{% endif %}"
+    >
+    <button class="busca__botao" type="submit">
+      <svg aria-hidden="true" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+      <span class="sr-only">Buscar</span>
+    </button>
+    {% if termo %}
+    <a href="{% if tipo == 'noticia' %}{% url 'noticias' %}{% else %}{% url 'artigos' %}{% endif %}{% if categoria_atual %}?categoria={{ categoria_atual }}{% endif %}" class="busca__limpar">Limpar busca</a>
+    {% endif %}
+  </form>
+
+  <!-- Cartão de destaque -->
+  {% if destaque %}
+  <section class="destaque-card" aria-labelledby="destaque-titulo">
+    <span class="destaque-card__selo">Destaque</span>
+    <h2 id="destaque-titulo" class="destaque-card__titulo">
+      <a href="{% if tipo == 'noticia' %}{% url 'noticia_detalhe' destaque.pk %}{% else %}{% url 'artigo_detalhe' destaque.pk %}{% endif %}">
+        {{ destaque.titulo_exibicao }}
+      </a>
+    </h2>
+    {% if destaque.resumo_exibicao %}
+    <p class="destaque-card__resumo">{{ destaque.resumo_exibicao }}</p>
+    {% endif %}
+    <div class="cartao__meta">
+      <span class="cartao__autor">{{ destaque.autor_exibicao }}</span>
+      <span class="cartao__separador" aria-hidden="true">·</span>
+      {% if destaque.publicado_em %}
+      <time class="cartao__data" datetime="{{ destaque.publicado_em|date:'Y-m-d' }}">{{ destaque.publicado_em|date:'d/m/Y' }}</time>
+      <span class="cartao__separador" aria-hidden="true">·</span>
+      {% endif %}
+      <span class="cartao__fonte">{{ destaque.fonte.nome }}</span>
+    </div>
+  </section>
   {% endif %}
 
+  <!-- Lista de itens -->
+  {% if pagina %}
+  <div class="grade-cartoes">
+    {% for item in pagina %}
+    <article class="cartao">
+      <a href="{% if tipo == 'noticia' %}{% url 'noticia_detalhe' item.pk %}{% else %}{% url 'artigo_detalhe' item.pk %}{% endif %}" class="cartao__link">
+        <div class="cartao__topo">
+          {% if item.traduzido %}
+          <span class="selo-traduzido">Traduzido</span>
+          {% endif %}
+        </div>
+        <h3 class="cartao__titulo">{{ item.titulo_exibicao }}</h3>
+        {% if item.resumo_exibicao %}
+        <p class="cartao__resumo">{{ item.resumo_exibicao }}</p>
+        {% endif %}
+      </a>
+      <div class="cartao__meta">
+        <span class="cartao__autor">{{ item.autor_exibicao }}</span>
+        <span class="cartao__separador" aria-hidden="true">·</span>
+        {% if item.publicado_em %}
+        <time class="cartao__data" datetime="{{ item.publicado_em|date:'Y-m-d' }}">{{ item.publicado_em|date:'d/m/Y' }}</time>
+        <span class="cartao__separador" aria-hidden="true">·</span>
+        {% endif %}
+        <span class="cartao__fonte">{{ item.fonte.nome }}</span>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+
+  <!-- Paginação -->
   {% if pagina.paginator.num_pages > 1 %}
   <nav class="paginacao" aria-label="Paginação">
     {% if pagina.has_previous %}
-    <a class="paginacao__link" href="?{% if parametros_url %}{{ parametros_url }}&amp;{% endif %}pagina={{ pagina.previous_page_number }}">Anterior</a>
+    <a href="?pagina={{ pagina.previous_page_number }}&{{ parametros_url }}" class="paginacao__link">← Anterior</a>
     {% endif %}
-    <span>Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</span>
+    <span class="paginacao__info">Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</span>
     {% if pagina.has_next %}
-    <a class="paginacao__link" href="?{% if parametros_url %}{{ parametros_url }}&amp;{% endif %}pagina={{ pagina.next_page_number }}">Próxima</a>
+    <a href="?pagina={{ pagina.next_page_number }}&{{ parametros_url }}" class="paginacao__link">Próxima →</a>
     {% endif %}
   </nav>
   {% endif %}
+
+  {% else %}
+
+  <!-- Estado vazio -->
+  {% if termo %}
+  <div class="vazio">
+    <p>Nenhum resultado para "<strong>{{ termo }}</strong>".</p>
+    <a href="{% if tipo == 'noticia' %}{% url 'noticias' %}{% else %}{% url 'artigos' %}{% endif %}{% if categoria_atual %}?categoria={{ categoria_atual }}{% endif %}" class="busca__limpar">Limpar busca</a>
+  </div>
+  {% else %}
+  <p class="vazio">Nenhum item encontrado.</p>
+  {% endif %}
+
+  {% endif %}
+
 {% endblock %}
