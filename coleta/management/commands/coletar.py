@@ -20,12 +20,13 @@ class Command(BaseCommand):
                 options["fonte"], options["dry_run"], options["dias"]
             )
         except (RequestException, ValueError) as erro:
-            raise CommandError(f"Falha na coleta do TabNews: {erro}") from erro
+            raise CommandError(f"Falha na coleta: {erro}") from erro
         for stats, itens in resultados:
             self.stdout.write(
                 f"{stats['fonte']}: buscados={stats['buscados']}, "
                 f"filtrados={stats['filtrados']}, já existentes={stats['ja_existentes']}, "
                 f"escolhidos={stats['escolhidos']}, traduzidos={stats['traduzidos']}, "
+                f"rascunhos sem tradução={stats.get('sem_traducao', 0)}, "
                 f"salvos={stats['salvos']}"
             )
             if stats.get("erro"):

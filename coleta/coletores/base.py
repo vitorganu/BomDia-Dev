@@ -21,6 +21,7 @@ class ItemColetado:
     resumo_pt: str = ""
     traduzido: bool = False
     categorias: Optional[list] = None
+    publicado: bool = True
 
 
 class ColetorBase:

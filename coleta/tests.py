@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import pytest
 import responses
@@ -97,7 +97,7 @@ def test_coletor_respeita_limite_de_paginas(monkeypatch):
 
 
 @pytest.mark.django_db
-@override_settings(LIMITE_DIARIO_ARTIGOS=1)
+@override_settings(LIMITE_DIARIO_ARTIGOS=2)
 def test_processar_ignora_itens_ja_salvos():
     fonte = Fonte.objects.create(nome="TabNews", url="https://www.tabnews.com.br",
         tipo=Fonte.Tipo.API, idioma="pt-BR", ativa=True, termos_verificados=True)
@@ -131,11 +131,24 @@ def test_hackernews_consulta_story_url_e_descarta_nao_story():
 
 
 @responses.activate
-def test_hackernews_busca_historica_tem_teto_de_paginas():
-    for pagina in range(3):
-        responses.add(responses.GET, SEARCH_URL, json={"hits": [], "nbPages": 20}, status=200)
-    assert ColetorHackerNews().coletar(dias=7) == []
-    assert len(responses.calls) == 3
+def test_hackernews_historico_faz_uma_consulta_por_dia():
+    for _ in range(7):
+        responses.add(responses.GET, SEARCH_URL, json={"hits": []}, status=200)
+    assert ColetorHackerNews().coletar(dias=30) == []
+    assert len(responses.calls) == 7  # 30 dias pedidos, teto de 7
+    assert all("hitsPerPage=40" in chamada.request.url for chamada in responses.calls)
+
+
+@responses.activate
+def test_hackernews_historico_converte_hits():
+    agora = int(datetime.now(timezone.utc).timestamp())
+    hit = {"created_at_i": agora - 2, "points": 120, "title": "Python 4 &amp; mais",
+           "url": "https://example.com/py"}
+    responses.add(responses.GET, SEARCH_URL, json={"hits": [hit]}, status=200)
+    responses.add(responses.GET, SEARCH_URL, json={"hits": []}, status=200)
+    itens = ColetorHackerNews().coletar(dias=2)
+    assert [(i.titulo_original, i.relevancia, i.tipo) for i in itens] == [
+        ("Python 4 & mais", 120, "noticia")]
 
 
 @pytest.mark.django_db
@@ -262,14 +275,25 @@ def test_coletar_continua_apos_falha_de_uma_fonte(monkeypatch):
     import coleta.servicos as servicos
 
     def processar(nome, **kwargs):
-        if nome == "devto":
-            raise ValueError("fonte bloqueada pelos termos")
+        if nome == "hackernews":
+            raise ValueError("API fora do ar")
         return ({"fonte": nome, "buscados": 1}, [])
 
     monkeypatch.setattr(servicos, "processar_fonte", processar)
     resultados, erros = servicos.coletar("todas", dry_run=True)
-    assert [r[0]["fonte"] for r in resultados] == ["hackernews", "devto", "tabnews"]
-    assert erros == ["devto"]
+    assert [r[0]["fonte"] for r in resultados] == ["hackernews", "tabnews"]
+    assert erros == ["hackernews"]
+
+
+def test_todas_nao_inclui_devto(monkeypatch):
+    import coleta.servicos as servicos
+
+    chamadas = []
+    monkeypatch.setattr(servicos, "processar_fonte",
+                        lambda nome, **kwargs: (chamadas.append(nome), ({"fonte": nome}, []))[1])
+    _resultados, erros = servicos.coletar("todas", dry_run=True)
+    assert chamadas == ["hackernews", "tabnews"]
+    assert erros == []
 
 
 def test_traducao_sem_credenciais_nao_traduz(monkeypatch):
@@ -281,3 +305,84 @@ def test_traducao_sem_credenciais_nao_traduz(monkeypatch):
         saidas, ok = traducao.traduzir(["title", "summary"], "en")
     assert saidas == ["title", "summary"]
     assert ok is False
+
+
+# ---------- limite diário, janela de 24 h e política de tradução ----------
+
+class _Coletor:
+    def __init__(self, itens):
+        self.itens = itens
+
+    def coletar(self, dias=1):
+        return self.itens
+
+
+def _fonte_hn():
+    return Fonte.objects.create(nome="Hacker News", url="https://news.ycombinator.com",
+        tipo=Fonte.Tipo.API, idioma="en", ativa=True, termos_verificados=True)
+
+
+def _noticia(titulo, pontos, publicado_em):
+    return ItemColetado(titulo, f"https://example.com/{titulo.replace(' ', '-')}", publicado_em,
+                        relevancia=pontos, tipo="noticia", idioma_original="en")
+
+
+@pytest.mark.django_db
+@override_settings(LIMITE_DIARIO_NOTICIAS=2)
+def test_limite_diario_considera_o_que_ja_foi_coletado_hoje():
+    fonte = _fonte_hn()
+    agora = datetime.now(timezone.utc)
+    for n in range(2):
+        ItemConteudo.objects.create(tipo="noticia", titulo_original=f"Python ja {n}",
+            url_original=f"https://example.com/ja-{n}", publicado_em=agora, fonte=fonte)
+    _stats, escolhidos = processar_fonte("hackernews", dry_run=True,
+        coletor=_Coletor([_noticia("Python extra", 99, agora)]), buscar_pagina=lambda url: "")
+    assert escolhidos == []
+
+
+@pytest.mark.django_db
+@override_settings(LIMITE_DIARIO_NOTICIAS=3)
+def test_modo_diario_escolhe_uma_vez_mesmo_cruzando_a_meia_noite():
+    _fonte_hn()
+    agora = datetime.now(timezone.utc)
+    itens = [_noticia(f"Python {n}", 100 - n, agora - timedelta(hours=horas))
+             for n, horas in enumerate([1, 5, 9, 13, 17, 21])]
+    _stats, escolhidos = processar_fonte("hackernews", dry_run=True,
+        coletor=_Coletor(itens), buscar_pagina=lambda url: "")
+    assert len(escolhidos) == 3
+
+
+@pytest.mark.django_db
+def test_item_sem_traducao_vira_rascunho(monkeypatch):
+    _fonte_hn()
+    monkeypatch.setattr("coleta.servicos.traduzir", lambda textos, idioma: (textos, False))
+    stats, _ = processar_fonte("hackernews", buscar_pagina=lambda url: "",
+        coletor=_Coletor([_noticia("Python sem traducao", 50, datetime.now(timezone.utc))]))
+    item = ItemConteudo.objects.get(titulo_original="Python sem traducao")
+    assert item.publicado is False and item.traduzido is False
+    assert stats["sem_traducao"] == 1
+
+
+@pytest.mark.django_db
+def test_falha_na_traducao_nao_perde_a_coleta(monkeypatch):
+    _fonte_hn()
+
+    def quebra(textos, idioma):
+        raise RuntimeError("API fora do ar")
+
+    monkeypatch.setattr("coleta.servicos.traduzir", quebra)
+    stats, _ = processar_fonte("hackernews", buscar_pagina=lambda url: "",
+        coletor=_Coletor([_noticia("Python com falha", 50, datetime.now(timezone.utc))]))
+    assert stats["salvos"] == 1 and stats["sem_traducao"] == 1
+    assert ItemConteudo.objects.get(titulo_original="Python com falha").publicado is False
+
+
+@pytest.mark.django_db
+def test_item_traduzido_fica_publicado(monkeypatch):
+    _fonte_hn()
+    monkeypatch.setattr("coleta.servicos.traduzir",
+                        lambda textos, idioma: ([f"pt:{texto}" for texto in textos], True))
+    processar_fonte("hackernews", buscar_pagina=lambda url: "",
+        coletor=_Coletor([_noticia("Python traduzido", 50, datetime.now(timezone.utc))]))
+    item = ItemConteudo.objects.get(titulo_original="Python traduzido")
+    assert item.publicado and item.traduzido and item.titulo_pt == "pt:Python traduzido"

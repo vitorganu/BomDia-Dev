@@ -1,5 +1,10 @@
 """Orquestra coleta, filtro, seleção, tradução e persistência."""
+import logging
 from collections import defaultdict
+from datetime import datetime, time, timedelta
+
+from django.conf import settings
+from django.utils import timezone as fuso
 
 from conteudo.models import Fonte, ItemConteudo
 from coleta.coletores.hackernews import ColetorHackerNews
@@ -7,6 +12,8 @@ from coleta.coletores.tabnews import ColetorTabNews, url_http_valida
 from coleta.filtros import categorias_do_item
 from coleta.selecao import selecionar
 from coleta.traducao import traduzir
+
+logger = logging.getLogger(__name__)
 
 
 def salvar_itens(itens, fonte):
@@ -25,7 +32,8 @@ def salvar_itens(itens, fonte):
                 "traduzido": coletado.traduzido,
                 "autor": coletado.autor[:160], "fonte": fonte,
                 "publicado_em": coletado.publicado_em,
-                "relevancia": max(0, coletado.relevancia)},
+                "relevancia": max(0, coletado.relevancia),
+                "publicado": coletado.publicado},
         )
         if criado:
             item.categorias.set(categorias)
@@ -51,12 +59,33 @@ def _fonte(nome, url, idioma, dry_run):
     return fonte
 
 
-def _selecionar_por_dia(itens):
+def _inicio_do_dia_local():
+    return fuso.localtime().replace(hour=0, minute=0, second=0, microsecond=0)
+
+
+def _escolher(itens, tipo, fonte, dias):
+    """Escolhe os itens do dia respeitando o que a fonte já coletou hoje.
+
+    Sem isso, rodar a coleta duas vezes no mesmo dia publicaria além do limite diário.
+    """
+    limite = (settings.LIMITE_DIARIO_NOTICIAS if tipo == ItemConteudo.Tipo.NOTICIA
+              else settings.LIMITE_DIARIO_ARTIGOS)
+    base = (ItemConteudo.objects.filter(fonte=fonte, tipo=tipo) if fonte.pk
+            else ItemConteudo.objects.none())
+    if dias <= 1 or tipo != ItemConteudo.Tipo.NOTICIA:
+        ja_hoje = base.filter(coletado_em__gte=_inicio_do_dia_local()).count()
+        return selecionar(itens, tipo, limite=max(0, limite - ja_hoje))
+    escolhidos = []
     por_dia = defaultdict(list)
     for item in itens:
-        por_dia[item.publicado_em.date()].append(item)
-    return [item for dia in sorted(por_dia)
-            for item in selecionar(por_dia[dia], ItemConteudo.Tipo.NOTICIA)]
+        por_dia[fuso.localtime(item.publicado_em).date()].append(item)
+    for dia in sorted(por_dia):
+        inicio = datetime.combine(dia, time.min, tzinfo=fuso.get_default_timezone())
+        ja_no_dia = base.filter(
+            publicado_em__gte=inicio, publicado_em__lt=inicio + timedelta(days=1)
+        ).count()
+        escolhidos += selecionar(por_dia[dia], tipo, limite=max(0, limite - ja_no_dia))
+    return escolhidos
 
 
 def processar_fonte(nome, dry_run=False, dias=1, coletor=None, buscar_pagina=None):
@@ -73,7 +102,8 @@ def processar_fonte(nome, dry_run=False, dias=1, coletor=None, buscar_pagina=Non
     cliente = coletor or (ColetorHackerNews() if nome == "hackernews" else ColetorTabNews())
     coletados = cliente.coletar(dias=dias) if nome == "hackernews" else cliente.coletar()
     stats = {"fonte": nome_fonte, "buscados": len(coletados), "filtrados": 0,
-             "ja_existentes": 0, "escolhidos": 0, "traduzidos": 0, "salvos": 0}
+             "ja_existentes": 0, "escolhidos": 0, "traduzidos": 0, "sem_traducao": 0,
+             "salvos": 0}
     candidatos = [(item, categorias_do_item(item)) for item in coletados
                   if url_http_valida(item.url_original)]
     candidatos = [(item, cats) for item, cats in candidatos if cats]
@@ -85,8 +115,7 @@ def processar_fonte(nome, dry_run=False, dias=1, coletor=None, buscar_pagina=Non
     novos = [(item, cats) for item, cats in candidatos
              if item.url_original[:1000] not in existentes]
     itens_novos = [item for item, _cats in novos]
-    escolhidos = (_selecionar_por_dia(itens_novos) if tipo == ItemConteudo.Tipo.NOTICIA
-                  else selecionar(itens_novos, tipo))
+    escolhidos = _escolher(itens_novos, tipo, fonte, dias)
     cats_por_url = {item.url_original: cats for item, cats in novos}
     selecionados = [(item, cats_por_url[item.url_original]) for item in escolhidos]
     stats["escolhidos"] = len(selecionados)
@@ -103,13 +132,22 @@ def processar_fonte(nome, dry_run=False, dias=1, coletor=None, buscar_pagina=Non
             if item.idioma_original.lower().startswith("pt"):
                 item.titulo_pt, item.resumo_pt = item.titulo_original, item.resumo_original
                 continue
-            textos, traduzido = traduzir(
-                [item.titulo_original, item.resumo_original], item.idioma_original
-            )
+            try:
+                textos, traduzido = traduzir(
+                    [item.titulo_original, item.resumo_original], item.idioma_original
+                )
+            except Exception as erro:  # uma falha na tradução não pode perder a coleta
+                logger.warning("Falha ao traduzir %s: %s", item.url_original, erro)
+                textos, traduzido = None, False
             if traduzido:
                 item.titulo_pt, item.resumo_pt = textos
                 item.traduzido = True
                 stats["traduzidos"] += 1
+            else:
+                # RG2: o site só publica em português. Sem tradução, o item vai como rascunho
+                # e o autor decide no painel de administração.
+                item.publicado = False
+                stats["sem_traducao"] += 1
         salvos = salvar_itens(selecionados, fonte)
         stats["salvos"] = sum(criado for _item, criado in salvos)
     return stats, selecionados
@@ -123,7 +161,8 @@ def processar_tabnews(dry_run=False, coletor=None):
 
 
 def coletar(fonte="todas", dry_run=False, dias=1):
-    nomes = ["hackernews", "devto", "tabnews"] if fonte == "todas" else [fonte]
+    # O Dev.to fica de fora de "todas" até haver autorização (termos de uso).
+    nomes = ["hackernews", "tabnews"] if fonte == "todas" else [fonte]
     resultados, erros = [], []
     for nome in nomes:
         try:
@@ -132,5 +171,5 @@ def coletar(fonte="todas", dry_run=False, dias=1):
             erros.append(nome)
             resultados.append(({"fonte": nome, "erro": str(erro), "buscados": 0,
                 "filtrados": 0, "ja_existentes": 0, "escolhidos": 0,
-                "traduzidos": 0, "salvos": 0}, []))
+                "traduzidos": 0, "sem_traducao": 0, "salvos": 0}, []))
     return resultados, erros
