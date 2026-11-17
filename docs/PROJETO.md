@@ -1,6 +1,6 @@
 # Bom Dia, Dev — Documento de Projeto
 
-*Versão revisada do relatório inicial • atualizada em 12 de novembro de 2026 • Itens marcados com [PREMISSA] são sugestões que o autor pode trocar; o que ainda não foi decidido está em “Pendências” (seção 12).*
+*Versão revisada do relatório inicial • atualizada em 15 de novembro de 2026 • Itens marcados com [PREMISSA] são sugestões que o autor pode trocar; o que ainda não foi decidido está em “Pendências” (seção 12).*
 
 ## 1. Visão geral
 
@@ -49,7 +49,7 @@ Esta seção responde às lacunas que existiam no relatório inicial.
 ### 4.1 De onde vem o conteúdo [PREMISSA]
 
 - **Notícias [PREMISSA]:** itens mais bem pontuados do dia no [Hacker News](https://github.com/HackerNews/API), pela API oficial, que não exige chave de acesso e não declara limite de requisições. Feeds RSS de veículos brasileiros de tecnologia entram depois que os termos de cada um forem conferidos.
-- **Artigos [PREMISSA]:** o [TabNews](https://github.com/filipedeschamps/tabnews.com.br) tem API pública, já publica em português e permite ordenar por relevância, desde que os termos de uso sejam respeitados. O [Dev.to](https://dev.to/api) tem API pública de leitura, sem chave, e lista os artigos mais reagidos por período ou por tag.
+- **Artigos [PREMISSA]:** o [TabNews](https://github.com/filipedeschamps/tabnews.com.br) tem API pública, já publica em português e permite ordenar por relevância, desde que os termos de uso sejam respeitados. **O Dev.to ficou de fora:** os [termos de uso](https://dev.to/terms) permitem só a visualização pessoal e não comercial e proíbem a exibição pública e o espelhamento do conteúdo, então ele só entraria com autorização do DEV Community. Outras fontes de artigos serão pesquisadas depois.
 - **Vagas [PREMISSA]:** vagas postadas como issues nos repositórios comunitários do GitHub, como [frontendbr/vagas](https://github.com/frontendbr/vagas/issues) e [backend-br/vagas](https://github.com/backend-br/vagas), lidas pela API do GitHub. Quando a issue é fechada, a vaga sai do site. O cadastro manual complementa.
 - **Eventos [PREMISSA]:** listas comunitárias no GitHub, como [eventos-tech-brasil](https://github.com/gefymarcos/eventos-tech-brasil), mais cadastro manual e formulário de sugestão com aprovação. Algumas dessas listas estão desatualizadas, então cada uma deve ser conferida antes de entrar.
 - **Comunidade:** conteúdo criado pelos próprios usuários.
@@ -71,10 +71,11 @@ Isso mantém o site legalmente mais seguro e já combina com o fluxograma origin
 
 - **Escolha: Google Cloud Translation (modelo NMT).** Os primeiros 500.000 caracteres por mês são gratuitos e, acima disso, custa US$ 20 por milhão de caracteres ([preços do Google](https://cloud.google.com/products/translate/pricing)).
 - **Só título e resumo são traduzidos**, nunca o artigo completo. Todo item traduzido exibe o aviso “Traduzido automaticamente” e o idioma original, e o texto original fica guardado junto da tradução.
-- **Volume estimado [PREMISSA]:** cerca de 13 itens por dia vêm de fontes em inglês (de 1 a 3 do Hacker News e até 10 do Dev.to). Com uns 400 caracteres de título e resumo por item, são cerca de 5.000 caracteres por dia, ou 150.000 por mês, dentro da faixa gratuita. O TabNews já é em português e não gasta nada.
-- **Por que não o DeepL:** a página oficial descreve dois planos de entrada, um Free com 500.000 caracteres por mês e um Developer com 1.000.000 de caracteres no total, que não renova. Não consegui confirmar qual está aberto para contas novas ([DeepL](https://support.deepl.com/hc/en-us/articles/360021200939-DeepL-API-Free)). Se for o Developer, o crédito acabaria em cerca de seis meses neste volume.
+- **Volume estimado [PREMISSA]:** só o Hacker News vem em inglês, com de 1 a 3 itens por dia. Com uns 400 caracteres de título e resumo por item, são cerca de 1.200 caracteres por dia, ou uns 36.000 por mês, bem dentro da faixa gratuita, mesmo contando a primeira coleta de 7 dias. O TabNews já é em português e não gasta nada. Um teto diário de 20.000 caracteres traduzidos evita que um erro gere custo.
+- **Por que não o DeepL:** a página oficial descreve dois planos de entrada, um Free com 500.000 caracteres por mês e um Developer com 1.000.000 de caracteres no total, que não renova. Não consegui confirmar qual está aberto para contas novas ([DeepL](https://support.deepl.com/hc/en-us/articles/360021200939-DeepL-API-Free)). Se for o Developer, o crédito duraria mais de dois anos neste volume, mas não renova.
 - **Modelo de IA como alternativa futura:** é mais flexível, mas é cobrado por uso desde o primeiro caractere.
 - **Para controlar custo e poder trocar depois:** guardar cada tradução no banco (nunca traduzir o mesmo texto duas vezes), criar um alerta de orçamento na conta do Google Cloud e isolar a tradução em um único módulo do código.
+- **Sem tradução, sem publicação (decidido):** o site só publica em português (RG2). Se a tradução estiver indisponível, falhar ou atingir o teto diário, o item de outro idioma é salvo como **rascunho**, e o autor decide no painel de administração (ação “Publicar”). Uma falha na tradução não impede o resto da coleta.
 
 ### 4.4 Atualização diária
 
@@ -83,11 +84,12 @@ Isso mantém o site legalmente mais seguro e já combina com o fluxograma origin
 - **Cuidados:** manter um botão de execução manual (`workflow_dispatch`) para disparar a coleta se o agendador falhar, e fazer ao menos um commit a cada 60 dias, porque o GitHub desativa agendamentos de repositórios públicos parados.
 - Se uma fonte falhar, o sistema registra o erro, tenta de novo e mantém o conteúdo anterior no ar.
 - Itens repetidos são descartados comparando a URL original.
+- **Regras da coleta (decididas):** itens que já estão no banco saem antes da seleção do dia; o limite diário desconta o que a fonte já coletou no dia, então rodar a coleta duas vezes não ultrapassa os limites; toda consulta a uma API tem limite de páginas; a primeira coleta usa `--dias 7`, com uma consulta por dia; o resumo vindo da página de origem usa uma busca segura (só http e https, recusa endereços internos, até 3 redirecionamentos e até 200 KB); a coleta nunca republica um item que o autor despublicou.
 - “Todas as informações do mundo inteiro” deixa de ser regra: o sistema traz o conteúdo **das fontes cadastradas**, os mais relevantes de cada uma (seção 4.1).
 
 ### 4.5 Tecnologia sugerida [PREMISSA]
 
-Você domina Python e C#, e as duas servem. Recomendo **Python com Django**: ele já traz login com senha criptografada e recuperação de senha, traz um painel de administração pronto (útil para você moderar sozinho), usa a mesma linguagem do site e do script de coleta e tem biblioteca para o Google Cloud Translation. C# com ASP.NET Core também dá conta, mas não traz painel de administração pronto e as hospedagens gratuitas que encontrei para ele rodam contêineres Docker. Os limites dos planos gratuitos mudam, então confira cada um antes de começar.
+O projeto usa **Python 3.13 com Django**, decisão confirmada na Etapa 0. O autor domina Python e C#, e as duas serviriam, mas o Django já traz login com senha criptografada e recuperação de senha, traz um painel de administração pronto (útil para você moderar sozinho), usa a mesma linguagem do site e do script de coleta e tem biblioteca para o Google Cloud Translation. C# com ASP.NET Core também dá conta, mas não traz painel de administração pronto e as hospedagens gratuitas que encontrei para ele rodam contêineres Docker. Os limites dos planos gratuitos mudam, então confira cada um antes de começar.
 
 - **Site e servidor:** Python com Django, com páginas HTML geradas no servidor (templates do Django), sem framework de JavaScript.
 - **Login e moderação:** a autenticação e o painel de administração do próprio Django.
@@ -95,6 +97,8 @@ Você domina Python e C#, e as duas servem. Recomendo **Python com Django**: ele
 - **Hospedagem do site:** Render, no plano gratuito. O site “dorme” após 15 minutos sem acesso e a primeira visita seguinte leva de 30 a 60 segundos. Os planos gratuitos encolhem com frequência, e o plano pago de entrada da Render custa US$ 7 por mês. O plano gratuito do PythonAnywhere não serve, porque limita o acesso a sites externos.
 - **Coleta diária:** GitHub Actions executando um comando do Django (por exemplo, `python manage.py coletar`) que busca as fontes, traduz e grava no banco.
 - **Tradução:** Google Cloud Translation (seção 4.3).
+- **Ambiente e testes:** `uv` com Python 3.13 (versão fixada em `.python-version`), dependências no `requirements.txt` e testes com `pytest`.
+- **Publicação:** `render.yaml`, `build.sh` e `docs/DEPLOY.md`, com a rota `/saude/` para a verificação de saúde.
 - **E-mail de confirmação e recuperação de senha:** envio por SMTP do Django, com um serviço de e-mail gratuito a escolher.
 
 ### 4.6 Resumo, filtro de tema e autor
@@ -133,7 +137,7 @@ Porta de entrada do site. Mostra:
 ### 5.3 Artigos
 
 - **Definição:** conteúdo mais duradouro e aprofundado (tutoriais, análises, opinião). A diferença para notícia é a validade: um artigo continua útil por meses ou anos.
-- **Origem [PREMISSA]:** TabNews (já em português) e Dev.to (traduzido), com os 10 itens mais relevantes do dia por fonte.
+- **Origem [PREMISSA]:** TabNews (já em português), com os 10 itens mais relevantes do dia.
 - **Lista:** título, criador, data de publicação e fonte.
 - **Ao clicar:** mesmo comportamento das notícias.
 
@@ -169,8 +173,7 @@ Porta de entrada do site. Mostra:
 Primeiro rascunho, para ser refinado na implementação.
 
 - **Fonte:** nome, URL, tipo (RSS, API ou manual), idioma, termos verificados (sim/não), ativa (sim/não).
-- **Notícia:** título original, título em português, resumo em português, idioma original, traduzida (sim/não), autor, fonte, URL original, data de publicação, data de coleta, relevância na fonte (pontos ou reações), tags.
-- **Artigo:** mesmos campos de Notícia, mais tempo estimado de leitura.
+- **Notícia e Artigo (na implementação, uma só tabela com o campo tipo):** título original, título em português, resumo original e em português, idioma original, traduzida (sim/não), autor, fonte, URL original, data de publicação, data de coleta, relevância na fonte (pontos ou reações), categorias e publicado (sim/não; item sem tradução fica como rascunho).
 - **Vaga:** título, empresa, descrição resumida, trecho da descrição, local, modalidade, nível, tecnologias, link da vaga, data de publicação, status (ativa ou encerrada), fonte.
 - **Evento:** nome, descrição, data e hora de início e fim, fuso horário, modalidade (online ou presencial), local, cidade, link, tags, status (aprovado, pendente ou encerrado).
 - **Usuário (Fase 3):** nome de usuário, e-mail, papel (membro, moderador ou admin), data de cadastro. A senha fica só como hash, gerenciada pelo Django.
@@ -211,6 +214,9 @@ Cada requisito foi escrito para ser verificável: dá para testar se foi cumprid
 - **RF18.** Quando a fonte não informar o autor, o sistema deve exibir “Não informado”.
 - **RF19.** O rodapé de todas as páginas deve mostrar o e-mail de contato para pedidos de remoção e os links para os Termos de Uso e a Política de Privacidade (e, na Fase 3, as Regras da Comunidade).
 - **RF20.** Quando a coleta diária falhar, o sistema deve enviar um e-mail de aviso ao autor.
+- **RF21.** Quando um item de outro idioma não puder ser traduzido (tradução indisponível, com falha ou acima do teto diário), o sistema deve salvá-lo como rascunho, sem publicá-lo.
+- **RF22.** A seleção diária deve ignorar itens que já estão no banco e descontar o que a fonte já coletou no dia, para que rodar a coleta mais de uma vez no mesmo dia não ultrapasse os limites.
+- **RF23.** A primeira coleta deve cobrir os últimos 7 dias, com uma consulta por dia e a regra de 1 a 3 notícias por dia.
 
 ### Requisitos não funcionais
 
@@ -252,13 +258,13 @@ Os rascunhos de Home, Notícias, Artigos, Vagas e Eventos, em `docs/telas/Home.p
 
 - **Perfil e nome de usuário:** não há login na Fase 1. [PREMISSA] Nessa fase o bloco do topo mostra o nome do site no lugar do perfil, e o perfil aparece na Fase 3.
 - **Ícone de salvar:** é uma função de favoritos, que estava na lista “Depois”. Decidir se entra na Fase 1 (salvando no próprio navegador) ou depois.
-- **Categorias (IA, Engenharia, Dados):** vêm do filtro de palavras-chave da seção 4.6. Cada palavra-chave pertence a uma categoria, e a lista de categorias e de palavras precisa ser definida.
+- **Categorias (decidido):** são 8 (IA, Engenharia, Dados, Segurança, Web e Mobile, Nuvem e DevOps, Hardware e Mercado), com 143 palavras-chave em `docs/CATEGORIAS.md`. Cada palavra pertence a uma categoria. O filtro de tema só publica itens que casem com alguma palavra, então a lista é ajustada com o tempo.
 - **Cartão de Destaque [PREMISSA]:** mostra o item mais relevante do dia, só com texto, sem imagem, porque as fontes não oferecem imagens com direito de uso.
 - **Imagem nas vagas [PREMISSA]:** sem logos de empresas. Usar a inicial da empresa. O nível “Pleno” faltou nos chips, e vagas sem nível informado aparecem só em “Todos”.
 - **Eventos:** faltam o filtro Online/Presencial (seção 5.5) e a aba “Encerrados”. O campo de busca diz “Pesquisa por Vaga” e deve dizer “Pesquisa por Evento”.
 - **Busca:** cada tela tem a própria busca, então a busca global do menu sai.
 - **Fale Conosco [PREMISSA]:** tela com o e-mail de contato (remoção de conteúdo, privacidade e sugestões), sem formulário na Fase 1. Os links de Termos e Privacidade ficam abaixo dele.
-- **Ainda sem rascunho:** páginas de detalhe (notícia, artigo, vaga e evento), paginação de 20 itens e a versão de celular, em que a barra lateral vira um menu recolhível.
+- **Feito sem rascunho:** o detalhe de notícia e de artigo, a paginação de 20 itens e a versão de celular, em que a barra lateral vira um menu recolhível. Seguem o estilo dos rascunhos. **Ainda sem rascunho:** o detalhe de vagas e de eventos.
 
 ### 8.2 Proposta da tela de Comunidade
 
@@ -306,7 +312,8 @@ O verde sobre o fundo escuro tem contraste alto (por volta de 8,7:1 pelos meus c
 | Licença | MIT | Decisão do autor |
 | Modelo do projeto | Código aberto, gratuito, sem assinatura | Decisão do autor |
 | Quantidade de conteúdo | Artigos: até 10 por dia por fonte; Notícias: de 1 a 3 por dia | Custo, direitos autorais e ruído (seção 4.1); limite confirmado pelo autor |
-| Fontes | TabNews, Hacker News, Dev.to, repositórios de vagas e listas de eventos | Confirmadas pelo autor; falta conferir os termos de cada uma |
+| Fontes | TabNews, Hacker News, repositórios de vagas e listas de eventos | Confirmadas pelo autor; falta conferir os termos de cada uma |
+| Dev.to como fonte | Fora da Fase 1 | Os termos de uso proíbem a exibição pública (conferido em 12/11/2026) |
 | Resumo dos itens do Hacker News | Descrição declarada na página de origem; sem ela, só título e link | Decisão do autor (seção 4.6) |
 | Filtro de tema | Lista de palavras-chave de tecnologia, sem custo | Cumpre a RG1 (seção 4.6) |
 | Autor sem informação | Exibir “Não informado” | Decisão do autor |
@@ -319,22 +326,26 @@ O verde sobre o fundo escuro tem contraste alto (por volta de 8,7:1 pelos meus c
 | Remoção de conteúdo | E-mail de contato dedicado | Decisão do autor (seção 4.7) |
 | Textos legais | Rascunhos prontos, a revisar com advogado | Em `docs/legal/` (seção 4.7) |
 | Tradução | Google Cloud Translation (NMT) | A faixa gratuita cobre o volume estimado (seção 4.3) |
-| Tecnologia | Python com Django (a confirmar) | O autor domina Python; login e painel de administração prontos (seção 4.5) |
+| Tecnologia | Python 3.13 com Django | Confirmada na Etapa 0; o autor domina Python; login e painel de administração prontos (seção 4.5) |
+| Política de tradução | Sem tradução, o item vira rascunho | O site só publica em português (RG2) |
+| Categorias | 8 categorias e 143 palavras-chave | Aprovadas pelo autor (`docs/CATEGORIAS.md`) |
 
 ## 12. Pendências
 
-As decisões principais estão fechadas. Falta confirmar a tecnologia e fazer estas verificações antes de programar.
+As decisões principais estão fechadas e a Fase 1 está em andamento. Faltam estas verificações antes de publicar.
 
-- [ ] Confirmar Python com Django como tecnologia (seção 4.5).
-- [ ] Conferir os termos de uso do TabNews, do Hacker News, do Dev.to e dos repositórios de vagas e eventos antes de incluir cada fonte.
-- [ ] Definir as categorias (IA, Engenharia, Dados e outras) e a lista inicial de palavras-chave de cada uma (seções 4.6 e 8.1).
+- [x] Confirmar Python com Django como tecnologia (seção 4.5).
+- [ ] Conferir os termos de uso do TabNews, do Hacker News e dos repositórios de vagas e eventos antes de incluir cada fonte (o Dev.to já foi conferido e ficou de fora).
+- [ ] Pesquisar outras fontes de artigos, com termos de uso que permitam exibir título, resumo e link.
+- [ ] Opcional: pedir autorização ao DEV Community para usar o Dev.to como fonte.
+- [x] Definir as categorias e a lista inicial de palavras-chave de cada uma (seções 4.6 e 8.1).
 - [ ] Decidir se o ícone de salvar (favoritos) entra na Fase 1 (seção 8.1).
-- [ ] Desenhar as páginas de detalhe, a paginação e a versão de celular (seção 8.1).
+- [ ] Desenhar as páginas de detalhe de vagas e de eventos (as de notícia e de artigo já existem; seção 8.1).
 - [ ] Escolher o provedor do banco (Supabase ou Neon) e o do e-mail.
 - [ ] Criar a conta no Google Cloud e configurar um alerta de orçamento.
 - [x] Criar o repositório público no GitHub com a licença MIT.
-- [ ] Criar o e-mail de contato para pedidos de remoção e de privacidade.
-- [ ] Preencher os campos dos textos legais e levá-los a um advogado.
+- [x] Criar o e-mail de contato para pedidos de remoção e de privacidade (contatobomdiadev@gmail.com).
+- [ ] Preencher os campos que ainda faltam nos textos legais (hospedagem, banco, provedor de e-mail e prazos de contas) e levá-los a um advogado.
 - [ ] Conferir domínio e marca de “Bom Dia, Dev” no Registro.br e no INPI.
 - [ ] Planejar as fases em mais detalhe, com o critério de “pronto” de cada uma (a ser feito mais adiante).
 - [ ] Depois da Fase 1: guia de contribuição, código de conduta e backup do banco.
@@ -354,19 +365,21 @@ As outras sugestões ficam aqui só como registro.
 
 ## 14. Fontes consultadas
 
-Consultadas em 11 de novembro de 2026. Páginas abertas e lidas:
+Consultadas entre 11 e 12 de novembro de 2026. Páginas abertas e lidas:
 
 - [Google Cloud Translation: preços](https://cloud.google.com/products/translate/pricing)
 - [DeepL: planos de API](https://support.deepl.com/hc/en-us/articles/360021200939-DeepL-API-Free)
+- [Termos de uso do DEV Community](https://dev.to/terms) (o motivo de o Dev.to ter ficado de fora)
 
 Lidas só em trechos de resultados de busca, então confira antes de usar:
 
 - [API do Hacker News](https://github.com/HackerNews/API)
 - [TabNews (repositório)](https://github.com/filipedeschamps/tabnews.com.br)
-- [API do Dev.to](https://dev.to/api)
 - [frontendbr/vagas](https://github.com/frontendbr/vagas/issues)
 - [backend-br/vagas](https://github.com/backend-br/vagas)
 - [eventos-tech-brasil](https://github.com/gefymarcos/eventos-tech-brasil)
 - [Fly.io: hospedagem de Django em 2026](https://fly.io/learn/django-hosting/)
 - [GitHub: discussão sobre workflows agendados](https://github.com/orgs/community/discussions/210657)
 - [Cronuru: agendamento no GitHub Actions](https://cronuru.com/guides/github-actions-scheduled-workflows)
+- [HN Search, da Algolia (histórico do Hacker News)](https://github.com/algolia/hn-search)
+- [Render: versão do Python](https://render.com/docs/python-version)

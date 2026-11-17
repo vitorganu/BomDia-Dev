@@ -4,11 +4,11 @@
 
 Notícias, artigos, vagas e eventos do mundo da tecnologia, em português do Brasil, atualizados todo dia de manhã. Projeto de código aberto, gratuito, sem assinatura e sem anúncios.
 
-> **Status: em planejamento.** O projeto ainda não tem código. A Fase 1 está dividida em etapas (0 a 4) e a Etapa 0, que cria a base do projeto, ainda não começou. Este README será atualizado conforme cada etapa terminar.
+> **Status: em desenvolvimento.** Das 5 etapas da Fase 1 (0 a 4), as etapas 0 a 2 estão prontas: a base do site, as telas de Notícias e Artigos, e a coleta do Hacker News e do TabNews, com tradução (ainda sem teste real com credenciais do Google). Faltam a coleta diária automática, o aviso de falha, a revisão de acessibilidade e a publicação. O site ainda não está no ar.
 
 ## A ideia
 
-Boa parte do melhor conteúdo de tecnologia está em inglês e espalhada em muitas fontes. O Bom Dia, Dev coleta o que há de mais relevante, traduz o título e o resumo para o português e leva você ao conteúdo original. Todo dia, até as 06:59 (horário de Brasília), há conteúdo novo no ar.
+Boa parte do melhor conteúdo de tecnologia está em inglês e espalhada em muitas fontes. O Bom Dia, Dev coleta o que há de mais relevante, traduz o título e o resumo para o português e leva você ao conteúdo original. A meta é ter conteúdo novo no ar todo dia, até as 06:59 (horário de Brasília).
 
 O site **não republica textos de terceiros**. Para cada item ele mostra só o título, um resumo curto, o autor (ou “Não informado”), a data, a fonte e o link para o original.
 
@@ -28,53 +28,77 @@ O site **não republica textos de terceiros**. Para cada item ele mostra só o t
 
 | Conteúdo | Fonte | Observação |
 | --- | --- | --- |
-| Notícias | [Hacker News](https://github.com/HackerNews/API) | API oficial. O resumo vem da descrição declarada na página de origem. |
-| Artigos | [TabNews](https://github.com/filipedeschamps/tabnews.com.br) e [Dev.to](https://dev.to/api) | Usados conforme os termos de cada site. |
-| Vagas | Repositórios comunitários de vagas no GitHub | Como `frontendbr/vagas` e `backend-br/vagas`. |
-| Eventos | Listas comunitárias no GitHub e cadastro manual | Cada lista é conferida antes de entrar. |
+| Notícias | [Hacker News](https://github.com/HackerNews/API) | API oficial. O histórico da primeira coleta usa o [HN Search, da Algolia](https://github.com/algolia/hn-search). O resumo vem da descrição declarada na página de origem. |
+| Artigos | [TabNews](https://github.com/filipedeschamps/tabnews.com.br) | Já em português. Usado conforme os termos do site. |
+| Vagas (Fase 2) | Repositórios comunitários de vagas no GitHub | Como `frontendbr/vagas` e `backend-br/vagas`. |
+| Eventos (Fase 2) | Listas comunitárias no GitHub e cadastro manual | Cada lista é conferida antes de entrar. |
 
-Os itens são escolhidos por relevância (pontos ou reações na fonte) e passam por um filtro de tema, para o site continuar só com tecnologia. Textos em outros idiomas são traduzidos automaticamente e trazem o aviso “Traduzido automaticamente”.
+O **Dev.to não é usado**: os [termos de uso](https://dev.to/terms) permitem só a visualização pessoal e não comercial e proíbem a exibição pública do conteúdo. Ele só entraria com autorização do DEV Community. Outras fontes de artigos serão pesquisadas depois.
 
-## Tecnologia prevista
+Os itens são escolhidos por relevância (pontos ou reações na fonte) e passam por um filtro de tema com 8 categorias, para o site continuar só com tecnologia. Textos em inglês são traduzidos automaticamente e trazem o aviso “Traduzido automaticamente”. **Se a tradução não estiver disponível, o item não é publicado**: ele fica como rascunho no painel de administração, porque o site só publica em português.
 
-- **Python com Django** (a confirmar na Etapa 0, que funciona como protótipo).
+## Tecnologia
+
+- **Python 3.13 com Django**, com páginas geradas no servidor.
 - **PostgreSQL** em produção e SQLite no desenvolvimento local.
 - **Google Cloud Translation** para a tradução de títulos e resumos.
-- **GitHub Actions** para a coleta diária, programada para as 05:40 (horário de Brasília).
+- **GitHub Actions** para a coleta diária (prevista para a Etapa 3), programada para as 05:40 (horário de Brasília).
 - **Render** para a hospedagem, no plano gratuito.
-
-## Estrutura do repositório
-
-Hoje existem apenas os documentos:
-
-```
-AGENTS.md        regras para os agentes de IA que ajudam a construir o projeto
-CLAUDE.md        aponta para o AGENTS.md
-LICENSE          licença MIT
-docs/
-  PROJETO.md     documento completo do projeto: decisões, requisitos e telas
-  telas/         rascunhos das telas (Home.pdf e Comunidade.png)
-  legal/         rascunho de Termos de Uso, Política de Privacidade e Regras da Comunidade
-```
-
-A Etapa 0 cria as pastas de código previstas: `config/`, `core/`, `conteudo/`, `coleta/`, `templates/` e `static/`.
 
 ## Como rodar
 
-As instruções serão escritas na Etapa 0, junto com o código. Os comandos previstos são:
+Você precisa do [Git](https://git-scm.com/) e do [uv](https://docs.astral.sh/uv/). Os comandos abaixo são para o PowerShell, no Windows.
 
 ```
-python manage.py runserver                          # abre o site
-python manage.py seed_demo                          # cria itens de exemplo
-python manage.py coletar --fonte todas --dry-run    # testa a coleta sem gravar
+git clone https://github.com/vitorganu/BomDia-Dev.git
+cd BomDia-Dev
+uv venv --python 3.13
+uv pip install -r requirements.txt
+.venv/Scripts/Activate.ps1
+copy .env.example .env
+python manage.py migrate
+python manage.py carregar_categorias
+python manage.py seed_demo
+python manage.py runserver
+```
+
+Depois abra `http://127.0.0.1:8000/`. O arquivo `.env.example` já traz `DEBUG=true`, que o desenvolvimento precisa: sem ele, o projeto assume produção e exige uma `SECRET_KEY`. O `seed_demo` cria 30 itens de demonstração, todos marcados com “[DEMO]”.
+
+Outros comandos úteis:
+
+```
 pytest                                              # roda os testes
+python manage.py createsuperuser                    # cria o usuário do painel /admin/
+python manage.py coletar --fonte todas --dry-run    # testa a coleta, sem gravar nada
+```
+
+A coleta de verdade só roda para fontes marcadas como “Termos verificados” e “Ativa” no painel de administração, depois de você ler os termos de uso de cada site. A tradução precisa de uma conta de serviço do Google Cloud (`GOOGLE_APPLICATION_CREDENTIALS` no `.env`); sem ela, os itens em inglês viram rascunho. Para publicar o site, siga o [`docs/DEPLOY.md`](docs/DEPLOY.md).
+
+## Estrutura do repositório
+
+```
+config/          configurações do Django e rotas
+core/            Home, Fale Conosco, Termos e Privacidade
+conteudo/        modelos, listas, busca, painel de administração e categorias
+coleta/          coletores, filtro de tema, seleção, tradução e o comando coletar
+templates/       páginas HTML
+static/          CSS e JavaScript do menu
+docs/
+  PROJETO.md     documento completo do projeto: decisões, requisitos e telas
+  CONTRATOS.md   contrato entre as áreas do código
+  CATEGORIAS.md  as 8 categorias e suas palavras-chave
+  DEPLOY.md      passo a passo para publicar na Render
+  telas/         rascunhos das telas
+  legal/         rascunho de Termos de Uso, Política de Privacidade e Regras da Comunidade
+  progresso/     relatório de cada agente em cada etapa
+AGENTS.md        regras para os agentes de IA que ajudam a construir o projeto
 ```
 
 ## Roadmap
 
-- [ ] **Etapa 0:** fundação do projeto Django, modelos e contrato entre as áreas.
-- [ ] **Etapa 1:** coletor do TabNews, lógica das listas e base visual com Home e páginas legais.
-- [ ] **Etapa 2:** coletores do Hacker News e do Dev.to, tradução, telas de Notícias e Artigos e preparação para produção.
+- [x] **Etapa 0:** fundação do projeto Django, modelos e contrato entre as áreas.
+- [x] **Etapa 1:** coletor do TabNews, lógica das listas, base visual, Home e páginas legais.
+- [x] **Etapa 2:** coletor do Hacker News, tradução, telas de Notícias e Artigos e preparação para produção.
 - [ ] **Etapa 3:** coleta diária automática com aviso de falha por e-mail, acessibilidade e integração.
 - [ ] **Etapa 4:** fechamento e publicação da Fase 1.
 - [ ] **Fase 2:** Vagas e Eventos.
@@ -82,18 +106,19 @@ pytest                                              # roda os testes
 
 ## Como contribuir
 
-O projeto é construído em etapas pequenas, por agentes de IA e pelo autor, cada um com sua área de arquivos para não haver conflito. Antes de propor qualquer mudança, leia o [`AGENTS.md`](AGENTS.md) e o [`docs/PROJETO.md`](docs/PROJETO.md). Ideias e sugestões podem ser abertas como *issues*. Um guia de contribuição completo virá depois da Fase 1.
+O projeto é construído em etapas pequenas, por agentes de IA e pelo autor, cada um com sua área de arquivos para não haver conflito. Antes de propor qualquer mudança, leia o [`AGENTS.md`](AGENTS.md), o [`docs/PROJETO.md`](docs/PROJETO.md) e o [`docs/CONTRATOS.md`](docs/CONTRATOS.md). Ideias e sugestões podem ser abertas como *issues*. Um guia de contribuição completo virá depois da Fase 1.
 
 Regras que valem para qualquer contribuição:
 
-- Nunca coloque senhas, chaves de acesso ou e-mails reais no código. Use variáveis de ambiente.
+- Nunca coloque senhas, chaves de acesso ou e-mails reais no código. Use variáveis de ambiente e o arquivo `.env`, que não vai para o Git.
 - Os testes não podem acessar a internet.
 - O site só publica conteúdo sobre tecnologia, em português do Brasil.
 - O site não exibe o texto completo de conteúdo de terceiros.
+- Toda fonte nova precisa ter os termos de uso conferidos antes de entrar.
 
 ## Conteúdo de terceiros e pedidos de remoção
 
-Títulos, resumos e links exibidos no site pertencem aos seus autores e fontes. O Bom Dia, Dev não produz esse conteúdo. Se você é autor ou titular de algo exibido aqui e quer que saia do ar, escreva para **[E-MAIL DE CONTATO]** com o endereço da página e o motivo do pedido.
+Títulos, resumos e links exibidos no site pertencem aos seus autores e fontes. O Bom Dia, Dev não produz esse conteúdo. Se você é autor ou titular de algo exibido aqui e quer que saia do ar, escreva para **contatobomdiadev@gmail.com** com o endereço da página e o motivo do pedido.
 
 ## Licença
 
