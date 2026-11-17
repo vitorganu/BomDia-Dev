@@ -3,6 +3,7 @@ import logging
 from collections import defaultdict
 from datetime import datetime, time, timedelta
 
+import requests
 from django.conf import settings
 from django.utils import timezone as fuso
 
@@ -119,6 +120,14 @@ def processar_fonte(nome, dry_run=False, dias=1, coletor=None, buscar_pagina=Non
     cats_por_url = {item.url_original: cats for item, cats in novos}
     selecionados = [(item, cats_por_url[item.url_original]) for item in escolhidos]
     stats["escolhidos"] = len(selecionados)
+    if nome == "tabnews" and hasattr(cliente, "completar"):
+        for item, _cats in selecionados:
+            if item.resumo_original:
+                continue
+            try:
+                cliente.completar(item)
+            except (requests.RequestException, ValueError) as erro:
+                logger.warning("Não foi possível buscar o resumo de %s: %s", item.url_original, erro)
     if nome == "hackernews":
         from coleta.pagina import buscar_resumo
         buscar = buscar_pagina or buscar_resumo

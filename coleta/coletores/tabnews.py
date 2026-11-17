@@ -2,7 +2,7 @@
 import re
 import time
 from datetime import datetime, timezone
-from urllib.parse import urlparse
+from urllib.parse import quote, urlparse
 
 import requests
 from bs4 import BeautifulSoup
@@ -24,9 +24,12 @@ def url_http_valida(url):
 
 
 def _resumo(texto):
-    texto = BeautifulSoup(texto or "", "html.parser").get_text(" ", strip=True)
-    texto = re.sub(r"\[([^]]+)\]\([^)]*\)", r"\1", texto)
-    texto = re.sub(r"[`*_>#~]", "", texto)
+    texto = re.sub(r"```.*?```", " ", texto or "", flags=re.S)  # blocos de código
+    texto = re.sub(r"!\[[^]]*\]\([^)]*\)", " ", texto)  # imagens
+    texto = BeautifulSoup(texto, "html.parser").get_text(" ", strip=True)
+    texto = re.sub(r"\[([^]]+)\]\([^)]*\)", r"\1", texto)  # links: fica só o texto
+    texto = re.sub(r"https?://\S+", " ", texto)
+    texto = re.sub(r"[`*_>#~|]", "", texto)
     return " ".join(texto.split())[:300]
 
 
@@ -41,12 +44,35 @@ class ColetorTabNews(ColetorBase):
         self.max_paginas = max_paginas
         self.ultima_requisicao = None
 
-    def _pagina(self, numero):
+    def _esperar(self):
+        """No máximo 1 requisição por segundo."""
         if self.ultima_requisicao is not None:
             espera = 1 - (time.monotonic() - self.ultima_requisicao)
             if espera > 0:
                 time.sleep(espera)
         self.ultima_requisicao = time.monotonic()
+
+    def completar(self, item):
+        """Preenche o resumo de um item escolhido.
+
+        A lista da API não traz o texto das publicações, então o conteúdo completo é
+        buscado só dos itens que vão ser publicados.
+        """
+        partes = [parte for parte in urlparse(item.url_original).path.split("/") if parte]
+        if len(partes) != 2:
+            return
+        self._esperar()
+        resposta = self.session.get(
+            f"{API_URL}/{quote(partes[0], safe='')}/{quote(partes[1], safe='')}",
+            timeout=self.timeout,
+        )
+        resposta.raise_for_status()
+        dado = resposta.json()
+        if isinstance(dado, dict):
+            item.resumo_original = _resumo(dado.get("body", ""))
+
+    def _pagina(self, numero):
+        self._esperar()
         resposta = self.session.get(API_URL, params={
             "page": numero, "per_page": self.per_page, "strategy": "relevant",
         }, timeout=self.timeout)

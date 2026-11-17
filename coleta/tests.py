@@ -386,3 +386,64 @@ def test_item_traduzido_fica_publicado(monkeypatch):
         coletor=_Coletor([_noticia("Python traduzido", 50, datetime.now(timezone.utc))]))
     item = ItemConteudo.objects.get(titulo_original="Python traduzido")
     assert item.publicado and item.traduzido and item.titulo_pt == "pt:Python traduzido"
+
+
+# ---------- resumo do TabNews (a lista da API não traz o texto) ----------
+
+@responses.activate
+def test_tabnews_completar_busca_o_corpo_do_conteudo():
+    corpo = ("# Título\n\nTexto **forte** com [link](https://x.y) e ![img](https://i.png)\n\n"
+             "```py\ncodigo()\n```")
+    responses.add(responses.GET, "https://www.tabnews.com.br/api/v1/contents/autor/slug-1",
+                  json={"body": corpo}, status=200)
+    item = ItemColetado("Python", "https://www.tabnews.com.br/autor/slug-1",
+                        datetime(2026, 11, 12, tzinfo=timezone.utc), tipo="artigo")
+    ColetorTabNews().completar(item)
+    assert item.resumo_original == "Título Texto forte com link e"
+
+
+@pytest.mark.django_db
+@override_settings(LIMITE_DIARIO_ARTIGOS=1)
+def test_tabnews_busca_o_resumo_so_dos_itens_escolhidos():
+    Fonte.objects.create(nome="TabNews", url="https://www.tabnews.com.br", tipo=Fonte.Tipo.API,
+                         idioma="pt-BR", ativa=True, termos_verificados=True)
+    data = datetime(2026, 11, 12, tzinfo=timezone.utc)
+    a = ItemColetado("Python A", "https://www.tabnews.com.br/u/a", data, relevancia=50,
+                     tipo="artigo", idioma_original="pt-BR")
+    b = ItemColetado("Python B", "https://www.tabnews.com.br/u/b", data, relevancia=10,
+                     tipo="artigo", idioma_original="pt-BR")
+    chamados = []
+
+    class Coletor:
+        def coletar(self):
+            return [a, b]
+
+        def completar(self, item):
+            chamados.append(item.url_original)
+            item.resumo_original = "Resumo completo"
+
+    processar_fonte("tabnews", coletor=Coletor())
+    assert chamados == [a.url_original]
+    assert ItemConteudo.objects.get(url_original=a.url_original).resumo_pt == "Resumo completo"
+
+
+@pytest.mark.django_db
+def test_falha_ao_buscar_o_resumo_nao_perde_o_item():
+    import requests
+
+    Fonte.objects.create(nome="TabNews", url="https://www.tabnews.com.br", tipo=Fonte.Tipo.API,
+                         idioma="pt-BR", ativa=True, termos_verificados=True)
+    item = ItemColetado("Python C", "https://www.tabnews.com.br/u/c",
+                        datetime(2026, 11, 12, tzinfo=timezone.utc), relevancia=5,
+                        tipo="artigo", idioma_original="pt-BR")
+
+    class Coletor:
+        def coletar(self):
+            return [item]
+
+        def completar(self, item):
+            raise requests.RequestException("fora do ar")
+
+    stats, _ = processar_fonte("tabnews", coletor=Coletor())
+    assert stats["salvos"] == 1
+    assert ItemConteudo.objects.get(url_original=item.url_original).resumo_pt == ""
