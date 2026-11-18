@@ -1,7 +1,9 @@
 """Coletor do Hacker News; detalhes recentes pela API Firebase oficial."""
 from datetime import datetime, time, timedelta, timezone
+import time as time_module
 
 import requests
+from requests.exceptions import ConnectionError, HTTPError, Timeout
 from bs4 import BeautifulSoup
 from django.utils import timezone as django_timezone
 
@@ -14,6 +16,22 @@ MAX_STORIES = 30
 MAX_DIAS = 7
 HITS_POR_DIA = 40
 SEARCH_URL = "https://hn.algolia.com/api/v1/search"
+TENTATIVAS_REDE = 2
+
+
+def _repetir_rede(requisicao):
+    """Repete falhas transitórias de API até duas vezes, com espera crescente."""
+    for tentativa in range(TENTATIVAS_REDE + 1):
+        try:
+            resposta = requisicao()
+            resposta.raise_for_status()
+            return resposta
+        except (ConnectionError, Timeout, HTTPError) as erro:
+            status = getattr(getattr(erro, "response", None), "status_code", None)
+            transitoria = not isinstance(erro, HTTPError) or status == 429 or (status is not None and status >= 500)
+            if not transitoria or tentativa >= TENTATIVAS_REDE:
+                raise
+            time_module.sleep(0.5 * (2 ** tentativa))
 
 
 class ColetorHackerNews(ColetorBase):
@@ -26,8 +44,7 @@ class ColetorHackerNews(ColetorBase):
         self.max_stories = min(max(1, max_stories), MAX_STORIES)
 
     def _get_json(self, caminho):
-        resposta = self.session.get(f"{BASE_URL}/{caminho}.json", timeout=self.timeout)
-        resposta.raise_for_status()
+        resposta = _repetir_rede(lambda: self.session.get(f"{BASE_URL}/{caminho}.json", timeout=self.timeout))
         return resposta.json()
 
     def coletar(self, dias=1):
@@ -68,12 +85,11 @@ class ColetorHackerNews(ColetorBase):
             dia = hoje - timedelta(days=deslocamento)
             inicio = datetime.combine(dia, time.min, tzinfo=fuso_local).astimezone(timezone.utc)
             fim = min(inicio + timedelta(days=1), agora)
-            resposta = self.session.get(SEARCH_URL, params={
+            resposta = _repetir_rede(lambda: self.session.get(SEARCH_URL, params={
                 "tags": "story",
                 "numericFilters": f"created_at_i>={int(inicio.timestamp())},created_at_i<{int(fim.timestamp())}",
                 "hitsPerPage": HITS_POR_DIA,
-            }, timeout=self.timeout)
-            resposta.raise_for_status()
+            }, timeout=self.timeout))
             itens.extend(self._itens_da_busca(resposta.json().get("hits", []), inicio, fim))
         return itens
 

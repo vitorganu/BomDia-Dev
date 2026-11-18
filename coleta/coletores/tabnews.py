@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 from urllib.parse import quote, urlparse
 
 import requests
+from requests.exceptions import ConnectionError, HTTPError, Timeout
 from bs4 import BeautifulSoup
 from django.utils.dateparse import parse_datetime
 
@@ -12,6 +13,7 @@ from coleta.coletores.base import ColetorBase, ItemColetado
 
 API_URL = "https://www.tabnews.com.br/api/v1/contents"
 USER_AGENT = "BomDiaDev/1.0 (coletor open source)"
+TENTATIVAS_REDE = 2
 
 
 def url_http_valida(url):
@@ -52,6 +54,22 @@ class ColetorTabNews(ColetorBase):
                 time.sleep(espera)
         self.ultima_requisicao = time.monotonic()
 
+    def _get_api(self, url, **kwargs):
+        """Limita cada tentativa a uma requisição por segundo e repete falhas transitórias."""
+        for tentativa in range(TENTATIVAS_REDE + 1):
+            self._esperar()
+            try:
+                resposta = self.session.get(url, **kwargs)
+                resposta.raise_for_status()
+                return resposta
+            except (ConnectionError, Timeout, HTTPError) as erro:
+                status = getattr(getattr(erro, "response", None), "status_code", None)
+                transitoria = (not isinstance(erro, HTTPError) or status == 429
+                               or (status is not None and status >= 500))
+                if not transitoria or tentativa >= TENTATIVAS_REDE:
+                    raise
+                time.sleep(0.5 * (2 ** tentativa))
+
     def completar(self, item):
         """Preenche o resumo de um item escolhido.
 
@@ -61,22 +79,18 @@ class ColetorTabNews(ColetorBase):
         partes = [parte for parte in urlparse(item.url_original).path.split("/") if parte]
         if len(partes) != 2:
             return
-        self._esperar()
-        resposta = self.session.get(
+        resposta = self._get_api(
             f"{API_URL}/{quote(partes[0], safe='')}/{quote(partes[1], safe='')}",
             timeout=self.timeout,
         )
-        resposta.raise_for_status()
         dado = resposta.json()
         if isinstance(dado, dict):
             item.resumo_original = _resumo(dado.get("body", ""))
 
     def _pagina(self, numero):
-        self._esperar()
-        resposta = self.session.get(API_URL, params={
+        resposta = self._get_api(API_URL, params={
             "page": numero, "per_page": self.per_page, "strategy": "relevant",
         }, timeout=self.timeout)
-        resposta.raise_for_status()
         dados = resposta.json()
         if not isinstance(dados, list):
             raise ValueError("A API do TabNews retornou um formato inesperado.")

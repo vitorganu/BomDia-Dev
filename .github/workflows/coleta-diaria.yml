@@ -1,0 +1,80 @@
+name: Coleta diária
+
+on:
+  schedule:
+    - cron: '40 5 * * *'
+      timezone: America/Sao_Paulo
+  workflow_dispatch:
+    inputs:
+      fonte:
+        description: Fonte a coletar
+        type: choice
+        options:
+          - todas
+          - hackernews
+          - tabnews
+        default: todas
+        required: true
+      dias:
+        description: Dias consultados (use 7 na primeira coleta)
+        type: number
+        default: 1
+        required: true
+      dry_run:
+        description: Simular sem gravar nem enviar e-mails
+        type: boolean
+        default: false
+        required: true
+
+concurrency:
+  group: coleta-diaria
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  coletar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SECRET_KEY: ${{ secrets.SECRET_KEY }}
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      EMAIL_HOST: ${{ secrets.EMAIL_HOST }}
+      EMAIL_PORT: ${{ secrets.EMAIL_PORT }}
+      EMAIL_HOST_USER: ${{ secrets.EMAIL_HOST_USER }}
+      EMAIL_HOST_PASSWORD: ${{ secrets.EMAIL_HOST_PASSWORD }}
+      EMAIL_USE_TLS: ${{ secrets.EMAIL_USE_TLS }}
+      DEFAULT_FROM_EMAIL: ${{ secrets.DEFAULT_FROM_EMAIL }}
+      EMAIL_CONTATO: ${{ secrets.EMAIL_CONTATO }}
+      ALERTA_EMAIL: ${{ secrets.ALERTA_EMAIL }}
+      FONTE: ${{ inputs.fonte || 'todas' }}
+      DIAS: ${{ inputs.dias || '1' }}
+      DRY_RUN: ${{ inputs.dry_run || 'false' }}
+      GOOGLE_CREDENTIALS_JSON: ${{ secrets.GOOGLE_CREDENTIALS_JSON }}
+    steps:
+      - name: Baixar o repositório
+        uses: actions/checkout@v7
+      - name: Preparar Python
+        uses: actions/setup-python@v7
+        with:
+          python-version-file: .python-version
+          cache: pip
+      - name: Instalar dependências
+        run: pip install -r requirements.txt
+      - name: Gravar credencial do Google
+        if: env.GOOGLE_CREDENTIALS_JSON != ''
+        shell: bash
+        run: |
+          credencial="$RUNNER_TEMP/google-credentials.json"
+          umask 077
+          printf '%s' "$GOOGLE_CREDENTIALS_JSON" > "$credencial"
+          echo "GOOGLE_APPLICATION_CREDENTIALS=$credencial" >> "$GITHUB_ENV"
+      - name: Executar coleta
+        shell: bash
+        run: |
+          args=(--fonte "$FONTE" --dias "$DIAS")
+          if [[ "$DRY_RUN" == "true" ]]; then
+            args+=(--dry-run)
+          fi
+          python manage.py coletar "${args[@]}"

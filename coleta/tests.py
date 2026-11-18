@@ -2,7 +2,8 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 import responses
-from django.core.management import call_command
+from django.core import mail
+from django.core.management import call_command, CommandError
 from django.test import override_settings
 
 from coleta.coletores.base import ItemColetado
@@ -305,6 +306,125 @@ def test_traducao_sem_credenciais_nao_traduz(monkeypatch):
         saidas, ok = traducao.traduzir(["title", "summary"], "en")
     assert saidas == ["title", "summary"]
     assert ok is False
+
+
+def _stats_fonte(nome="Hacker News", **alteracoes):
+    stats = {"fonte": nome, "buscados": 3, "filtrados": 2, "ja_existentes": 1,
+             "escolhidos": 1, "traduzidos": 1, "sem_traducao": 0, "salvos": 1}
+    stats.update(alteracoes)
+    return stats
+
+
+@pytest.mark.django_db
+@override_settings(ALERTA_EMAIL="alerta@example.invalid", DEFAULT_FROM_EMAIL="bot@example.invalid")
+def test_comando_envia_email_com_fonte_quando_falha(monkeypatch):
+    import coleta.management.commands.coletar as comando
+
+    resultados = [(_stats_fonte(erro="HTTP 503"), []), (_stats_fonte("TabNews"), [])]
+    monkeypatch.setattr(comando, "coletar", lambda *args: (resultados, ["hackernews"]))
+    with pytest.raises(CommandError):
+        call_command("coletar")
+    assert len(mail.outbox) == 1
+    assert "Hacker News" in mail.outbox[0].body
+    assert "HTTP 503" in mail.outbox[0].body
+    assert "TabNews: buscados=3" in mail.outbox[0].body
+    assert "Data e hora:" in mail.outbox[0].body
+
+
+@pytest.mark.django_db
+@override_settings(ALERTA_EMAIL="alerta@example.invalid", DEFAULT_FROM_EMAIL="bot@example.invalid")
+def test_comando_envia_email_se_quebrar_por_inteiro(monkeypatch):
+    import coleta.management.commands.coletar as comando
+
+    def quebra(*args):
+        raise RuntimeError("erro inesperado")
+
+    monkeypatch.setattr(comando, "coletar", quebra)
+    with pytest.raises(CommandError, match="Falha na coleta: erro inesperado"):
+        call_command("coletar")
+    assert len(mail.outbox) == 1
+    assert "Falha geral: RuntimeError: erro inesperado" in mail.outbox[0].body
+
+
+@pytest.mark.django_db
+@override_settings(ALERTA_EMAIL="alerta@example.invalid", DEFAULT_FROM_EMAIL="bot@example.invalid")
+def test_comando_nao_envia_email_quando_tudo_da_certo(monkeypatch):
+    import coleta.management.commands.coletar as comando
+
+    monkeypatch.setattr(comando, "coletar", lambda *args: ( [(_stats_fonte(), [])], []))
+    call_command("coletar")
+    assert mail.outbox == []
+
+
+@pytest.mark.django_db
+@override_settings(ALERTA_EMAIL="alerta@example.invalid", DEFAULT_FROM_EMAIL="bot@example.invalid")
+def test_comando_avisa_separadamente_sobre_rascunhos(monkeypatch):
+    import coleta.management.commands.coletar as comando
+
+    resultados = [(_stats_fonte(sem_traducao=2), [])]
+    monkeypatch.setattr(comando, "coletar", lambda *args: (resultados, []))
+    call_command("coletar")
+    assert len(mail.outbox) == 1
+    assert "2 item(ns)" in mail.outbox[0].body
+    assert "painel de administração" in mail.outbox[0].body
+
+
+@pytest.mark.django_db
+@override_settings(ALERTA_EMAIL="", DEFAULT_FROM_EMAIL="bot@example.invalid")
+def test_sem_alerta_email_comando_mantem_falha_original(monkeypatch, caplog):
+    import coleta.management.commands.coletar as comando
+
+    monkeypatch.setattr(comando, "coletar", lambda *args: ([(_stats_fonte(erro="offline"), [])], ["hn"]))
+    with pytest.raises(CommandError, match="Falha nas fontes: hn"):
+        call_command("coletar")
+    assert "ALERTA_EMAIL não configurado" in caplog.text
+    assert mail.outbox == []
+
+
+@pytest.mark.django_db
+@override_settings(ALERTA_EMAIL="alerta@example.invalid", DEFAULT_FROM_EMAIL="bot@example.invalid")
+def test_falha_no_envio_nao_esconde_erro_da_coleta(monkeypatch):
+    import coleta.management.commands.coletar as comando
+
+    monkeypatch.setattr(comando, "coletar", lambda *args: ([(_stats_fonte(erro="API caiu"), [])], ["hn"]))
+    monkeypatch.setattr(comando, "send_mail", lambda *args, **kwargs: (_ for _ in ()).throw(RuntimeError("SMTP indisponível")))
+    with pytest.raises(CommandError, match="Falha nas fontes: hn"):
+        call_command("coletar")
+
+
+@pytest.mark.django_db
+@override_settings(ALERTA_EMAIL="alerta@example.invalid", DEFAULT_FROM_EMAIL="bot@example.invalid")
+def test_comando_dry_run_nao_envia_email_nem_cria_fonte(monkeypatch):
+    import coleta.servicos as servicos
+
+    monkeypatch.setattr(servicos, "processar_fonte", lambda nome, **kwargs: (_stats_fonte(nome), []))
+    call_command("coletar", dry_run=True)
+    assert mail.outbox == []
+    assert not Fonte.objects.exists()
+
+
+@responses.activate
+def test_hackernews_repete_falhas_transitorias_de_api(monkeypatch):
+    import requests
+    from coleta.coletores import hackernews
+
+    monkeypatch.setattr(hackernews.time_module, "sleep", lambda _segundos: None)
+    responses.add(responses.GET, f"{HN_URL}/topstories.json", body=requests.ConnectionError("rede"))
+    responses.add(responses.GET, f"{HN_URL}/topstories.json", status=503)
+    responses.add(responses.GET, f"{HN_URL}/topstories.json", json=[], status=200)
+    assert ColetorHackerNews()._get_json("topstories") == []
+    assert len(responses.calls) == 3
+
+
+@responses.activate
+def test_tabnews_repete_429_sem_exceder_limite_de_requisicao(monkeypatch):
+    from coleta.coletores import tabnews
+
+    monkeypatch.setattr(tabnews.time, "sleep", lambda _segundos: None)
+    responses.add(responses.GET, API_URL, status=429)
+    responses.add(responses.GET, API_URL, json=[], status=200)
+    assert ColetorTabNews()._pagina(1) == []
+    assert len(responses.calls) == 2
 
 
 # ---------- limite diário, janela de 24 h e política de tradução ----------
