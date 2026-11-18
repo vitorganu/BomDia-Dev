@@ -217,6 +217,9 @@
   padding: var(--espaco-sm);
   cursor: pointer;
   transition: background var(--transicao);
+  min-width: 44px;
+  min-height: 44px;
+  flex-shrink: 0;
 }
 
 .busca__botao:hover,
@@ -569,4 +572,73 @@
 /* Chips como lista semântica */
 ul.chips {
   list-style: none;
+}
+
+/* --- Itens flex sem min-width: 0 podem causar overflow --- */
+.cartao,
+.destaque-card,
+.detalhe {
+  min-width: 0;
+}
+
+/* --- Busca: garante que não ultrapasse o container --- */
+.busca {
+  width: 100%;
+}
+
+.busca__input {
+  min-width: 0;
+}
+
+/* --- Páginas de erro (404, 500) --- */
+.pagina-erro {
+  max-width: 36rem;
+  padding: var(--espaco-2xl) 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--espaco-lg);
+}
+
+.pagina-erro__descricao {
+  color: var(--cor-texto-sec);
+  font-size: 1.0625rem;
+  line-height: 1.7;
+}
+
+.pagina-erro__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espaco-md);
+  align-items: center;
+}
+
+.pagina-erro__links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.625rem var(--espaco-lg);
+  border-radius: var(--raio-md);
+  font-weight: var(--fonte-peso-semi);
+  text-decoration: none;
+}
+
+.pagina-erro__links a:first-child {
+  background: var(--cor-destaque);
+  color: #000000;
+}
+
+.pagina-erro__links a:first-child:hover,
+.pagina-erro__links a:first-child:focus-visible {
+  background: var(--cor-destaque-hover);
+  color: #000000;
+}
+
+.pagina-erro__links a:not(:first-child) {
+  color: var(--cor-destaque);
+  border: 1px solid var(--cor-borda);
+}
+
+.pagina-erro__links a:not(:first-child):hover,
+.pagina-erro__links a:not(:first-child):focus-visible {
+  border-color: var(--cor-destaque);
 }
