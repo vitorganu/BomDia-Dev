@@ -1,3 +1,4 @@
+from django.core.exceptions import ValidationError
 from django.db import models
 
 
@@ -80,6 +81,20 @@ class ItemConteudo(models.Model):
 
     def __str__(self):
         return self.titulo_pt or self.titulo_original
+
+    @staticmethod
+    def url_valida(url):
+        return (url or "").lower().startswith(("http://", "https://"))
+
+    def clean(self):
+        # A URL vira um link no site: esquemas como javascript: ou ftp: não são aceitos.
+        if not self.url_valida(self.url_original):
+            raise ValidationError({"url_original": "Use um endereço que comece com http:// ou https://."})
+
+    def save(self, *args, **kwargs):
+        if not self.url_valida(self.url_original):
+            raise ValueError("url_original deve começar com http:// ou https://.")
+        super().save(*args, **kwargs)
 
     @property
     def autor_exibicao(self):

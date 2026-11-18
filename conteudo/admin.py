@@ -27,7 +27,7 @@ class PalavraChaveAdmin(admin.ModelAdmin):
 class ItemConteudoAdmin(admin.ModelAdmin):
     list_display = ("titulo_lista", "tipo", "fonte", "publicado_em", "relevancia", "publicado")
     list_filter = ("tipo", "publicado", "fonte", "categorias", "traduzido")
-    search_fields = ("titulo_original", "titulo_pt", "autor")
+    search_fields = ("titulo_original", "titulo_pt", "autor", "url_original")
     filter_horizontal = ("categorias",)
     list_per_page = 50
     actions = ["despublicar", "publicar"]
