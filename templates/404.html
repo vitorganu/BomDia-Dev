@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+
+{% block titulo %}Página não encontrada — Bom Dia, Dev{% endblock %}
+
+{% block conteudo %}
+
+  <div class="pagina-erro">
+    <h1>Página não encontrada</h1>
+    <p class="pagina-erro__descricao">
+      A página que você procura não existe ou foi removida.
+      Verifique o endereço digitado ou navegue pelas seções abaixo.
+    </p>
+    <div class="pagina-erro__links">
+      <a href="{% url 'home' %}">Ir para a Home</a>
+      <a href="{% url 'noticias' %}">Ver Notícias</a>
+    </div>
+  </div>
+
+{% endblock %}

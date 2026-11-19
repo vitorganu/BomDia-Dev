@@ -35,7 +35,7 @@
   <div class="layout">
 
     <!-- Barra lateral fixa -->
-    <aside id="sidebar" class="sidebar">
+    <aside id="sidebar" class="sidebar" aria-label="Barra lateral">
 
       <!-- Topo: marca do site -->
       <div class="sidebar__topo">
@@ -91,13 +91,13 @@
       </nav>
 
       <!-- Rodapé da sidebar -->
-      <div class="sidebar__rodape">
+      <nav class="sidebar__rodape" aria-label="Links de apoio">
         <a href="{% url 'fale_conosco' %}" class="sidebar__rodape-link">Fale Conosco</a>
         <div class="sidebar__legal">
           <a href="{% url 'termos' %}" class="sidebar__legal-link">Termos</a>
           <a href="{% url 'privacidade' %}" class="sidebar__legal-link">Privacidade</a>
         </div>
-      </div>
+      </nav>
 
     </aside>
 

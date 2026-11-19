@@ -146,7 +146,7 @@ body {
 .etiqueta-breve {
   font-size: 0.6875rem;
   background: var(--cor-borda);
-  color: var(--cor-texto-sec);
+  color: #C4C4CC;  /* ~5.5:1 sobre #1E1E1E — passa AA */
   padding: 0.125rem 0.5rem;
   border-radius: 9999px;
   margin-left: auto;
@@ -157,6 +157,7 @@ body {
 .sidebar__rodape {
   padding: var(--espaco-md) var(--espaco-lg);
   border-top: 1px solid var(--cor-borda);
+  display: block;
 }
 
 .sidebar__rodape-link {
@@ -301,5 +302,43 @@ a:hover {
 @media (min-width: 769px) and (max-width: 1024px) {
   :root {
     --sidebar-largura: 220px;
+  }
+}
+
+/* --- Alvos de toque mínimos (44px) — acessibilidade --- */
+.sidebar__link {
+  min-height: 44px;
+}
+
+.paginacao__link {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+
+/* --- Sem rolagem horizontal em qualquer largura --- */
+body {
+  overflow-x: hidden;
+}
+
+/* --- Quebra de palavras longas para evitar overflow --- */
+.cartao__titulo,
+.detalhe__titulo,
+.destaque-card__titulo {
+  word-break: break-word;
+  overflow-wrap: break-word;
+}
+
+/* --- Preferência por movimento reduzido --- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+
+  html {
+    scroll-behavior: auto;
   }
 }
