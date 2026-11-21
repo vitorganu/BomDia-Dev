@@ -1,6 +1,7 @@
 """Resumo seguro de páginas externas (proteções SSRF e limites de leitura)."""
 import ipaddress
 import socket
+from html import unescape
 from urllib.parse import urljoin, urlparse
 
 import requests
@@ -40,7 +41,8 @@ def _extrair_descricao(html):
         for meta in metas:
             chave = (meta.get("property") or meta.get("name") or "").lower()
             if chave == alvo and meta.get("content"):
-                return " ".join(meta["content"].split())[:300]
+                # Algumas páginas escapam a descrição duas vezes (&amp;quot;): decodifica de novo.
+                return " ".join(unescape(meta["content"]).split())[:300]
     return ""
 
 

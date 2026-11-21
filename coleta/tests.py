@@ -9,7 +9,7 @@ from django.test import override_settings
 from coleta.coletores.base import ItemColetado
 from coleta.coletores.tabnews import API_URL, ColetorTabNews, url_http_valida
 from coleta.coletores.hackernews import BASE_URL as HN_URL, ColetorHackerNews, SEARCH_URL
-from coleta.pagina import PaginaInsegura, buscar_resumo
+from coleta.pagina import PaginaInsegura, _extrair_descricao, buscar_resumo
 from coleta.filtros import categorias_encontradas
 from coleta.selecao import selecionar
 from coleta.servicos import processar_fonte, processar_tabnews, salvar_itens
@@ -567,3 +567,9 @@ def test_falha_ao_buscar_o_resumo_nao_perde_o_item():
     stats, _ = processar_fonte("tabnews", coletor=Coletor())
     assert stats["salvos"] == 1
     assert ItemConteudo.objects.get(url_original=item.url_original).resumo_pt == ""
+
+
+def test_descricao_com_entidades_duplas_e_decodificada():
+    html = ('<html><head><meta property="og:description" '
+            'content="This fixes &amp;quot;Buffer overflow&amp;quot; &amp;amp; mais"></head></html>')
+    assert _extrair_descricao(html) == 'This fixes "Buffer overflow" & mais'
