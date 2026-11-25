@@ -144,8 +144,13 @@ falha não impede as outras. `todas` = Hacker News e TabNews.
 
 ### Tradução (`coleta.traducao.traduzir(textos, idioma_origem) -> (lista, bool)`)
 
-- Google Cloud Translation v2 (NMT), destino `pt`, texto puro. Sem `GOOGLE_APPLICATION_CREDENTIALS`, devolve o
-  texto original e `False`.
+- Dois provedores, escolhidos por `coleta.traducao.provedor_ativo()`: **Gemini** (nível gratuito, chamada REST
+  com `GEMINI_API_KEY`, modelo `GEMINI_MODELO` ou `gemini-3.1-flash-lite`) e **Google Cloud Translation** v2
+  (NMT, destino `pt`, texto puro, `GOOGLE_APPLICATION_CREDENTIALS`). `TRADUCAO_PROVEDOR` força um deles; vazio
+  usa o Gemini se houver chave e, senão, o Google. Sem nenhum, devolve o texto original e `False`.
+- O Gemini recebe um array JSON de textos e deve devolver um array JSON com a mesma quantidade (validado). O
+  prompt trata os textos de terceiros como dados, nunca como instruções.
+- Nos testes (`pytest`), as credenciais do `.env` são ignoradas.
 - Teto de `LIMITE_CARACTERES_TRADUCAO_DIA` caracteres por execução; cache de textos já traduzidos no processo.
 - **Sem tradução, sem publicação:** se a tradução estiver indisponível, falhar ou atingir o teto, o item de outro
   idioma é salvo com `publicado=False` (rascunho) e conta em `sem_traducao`. Uma falha na tradução não
@@ -195,7 +200,7 @@ cada redirecionamento; no máximo 3 redirecionamentos; timeout (2 s de conexão,
 - `.github/workflows/testes.yml`: `pytest` em cada pull request e em push para a `main`, sem secrets.
 - Secrets do repositório: `SECRET_KEY`, `DATABASE_URL`, `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`,
   `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS`, `DEFAULT_FROM_EMAIL`, `EMAIL_CONTATO`, `ALERTA_EMAIL` e
-  `GOOGLE_CREDENTIALS_JSON` (conteúdo do JSON; o workflow o grava num arquivo temporário e define
+  `GEMINI_API_KEY`, `GEMINI_MODELO` (opcional) e `GOOGLE_CREDENTIALS_JSON` (opcional; conteúdo do JSON; o workflow o grava num arquivo temporário e define
   `GOOGLE_APPLICATION_CREDENTIALS`). Guia completo em `docs/COLETA.md`.
 
 ## Categorias
@@ -211,7 +216,8 @@ deploy). `seed_demo` carrega o catálogo se ele estiver vazio.
 Variáveis: `DEBUG`, `SECRET_KEY`, `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS`, `DATABASE_URL`, `DATABASE_SSL`,
 `SECURE_SSL_REDIRECT`, `SECURE_HSTS_SECONDS`, `LOG_LEVEL`, `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`,
 `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS`, `DEFAULT_FROM_EMAIL`, `EMAIL_CONTATO`, `ALERTA_EMAIL`,
-`GOOGLE_APPLICATION_CREDENTIALS`, `LIMITE_DIARIO_NOTICIAS` (3), `LIMITE_DIARIO_ARTIGOS` (10 por fonte),
+`GOOGLE_APPLICATION_CREDENTIALS`, `GEMINI_API_KEY`, `GEMINI_MODELO`, `TRADUCAO_PROVEDOR`,
+`LIMITE_DIARIO_NOTICIAS` (3), `LIMITE_DIARIO_ARTIGOS` (10 por fonte),
 `NOTICIA_CORTE_RELATIVO` (0.5), `DIAS_PRIMEIRA_COLETA` (7) e `LIMITE_CARACTERES_TRADUCAO_DIA` (20000).
 
 - **`DEBUG` é falso por padrão.** Em desenvolvimento, copie `.env.example` para `.env` (ele traz
@@ -248,6 +254,9 @@ Variáveis: `DEBUG`, `SECRET_KEY`, `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS`, `DAT
 - A busca segura de páginas valida o endereço antes de conectar, mas não fixa o IP da conexão (risco residual
   de troca de DNS).
 - O teto de tradução vale por execução, não por dia de calendário.
+- A tradução por IA pode errar, e o texto de terceiros vai ao modelo como dado. O prompt manda ignorar
+  ordens contidas no texto, mas não há garantia absoluta. Revise as traduções nos primeiros dias.
+- No nível gratuito do Gemini, o Google pode usar o conteúdo enviado para melhorar os produtos dele.
 
 ## Fora do escopo da Fase 1
 

@@ -79,6 +79,12 @@ ALERTA_EMAIL = env("ALERTA_EMAIL")
 
 # --- Coleta e tradução ---
 GOOGLE_APPLICATION_CREDENTIALS = env("GOOGLE_APPLICATION_CREDENTIALS")
+GEMINI_API_KEY = env("GEMINI_API_KEY")
+GEMINI_MODELO = env("GEMINI_MODELO")  # vazio usa o modelo padrão do código
+TRADUCAO_PROVEDOR = env("TRADUCAO_PROVEDOR")  # "gemini", "google" ou vazio (escolhe sozinho)
+if EM_TESTE:
+    # Os testes nunca usam credenciais reais do seu .env.
+    GOOGLE_APPLICATION_CREDENTIALS = GEMINI_API_KEY = GEMINI_MODELO = TRADUCAO_PROVEDOR = ""
 LIMITE_DIARIO_NOTICIAS = int(env("LIMITE_DIARIO_NOTICIAS", "3"))
 LIMITE_DIARIO_ARTIGOS = int(env("LIMITE_DIARIO_ARTIGOS", "10"))
 NOTICIA_CORTE_RELATIVO = float(env("NOTICIA_CORTE_RELATIVO", "0.5"))

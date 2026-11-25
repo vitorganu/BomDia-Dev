@@ -52,6 +52,8 @@ jobs:
       DIAS: ${{ inputs.dias || '1' }}
       DRY_RUN: ${{ inputs.dry_run || 'false' }}
       GOOGLE_CREDENTIALS_JSON: ${{ secrets.GOOGLE_CREDENTIALS_JSON }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      GEMINI_MODELO: ${{ secrets.GEMINI_MODELO }}
     steps:
       - name: Baixar o repositório
         uses: actions/checkout@v7

@@ -31,7 +31,9 @@ mostrar o formato; substitua pelos dados da sua conta.
 | `DEFAULT_FROM_EMAIL` | `Bom Dia, Dev <seu-usuario@gmail.com>` |
 | `EMAIL_CONTATO` | `contato@example.com` |
 | `ALERTA_EMAIL` | `destinatario@example.com` |
-| `GOOGLE_CREDENTIALS_JSON` | conteúdo integral do JSON da conta de serviço |
+| `GEMINI_API_KEY` | chave da API do Gemini, criada em aistudio.google.com (nível gratuito) |
+| `GEMINI_MODELO` | opcional: nome do modelo; deixe em branco para usar o padrão |
+| `GOOGLE_CREDENTIALS_JSON` | opcional: conteúdo integral do JSON da conta de serviço (só se usar o Google Cloud Translation) |
 
 `SECRET_KEY` deve ser uma chave forte e exclusiva para produção. `DATABASE_URL`
 deve apontar para o mesmo banco de produção usado pelo site. O job precisa dos
