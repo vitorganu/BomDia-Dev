@@ -137,7 +137,8 @@ configurar `handler404` nem `handler500`.
 6. traduzir título e resumo, se `idioma_original` não for português;
 7. gravar (`salvar_itens`), a menos que seja `--dry-run`.
 
-`stats`: `fonte`, `buscados`, `filtrados`, `ja_existentes`, `escolhidos`, `traduzidos`, `sem_traducao`, `salvos`.
+`stats`: `fonte`, `buscados`, `filtrados`, `ja_existentes`, `escolhidos`, `traduzidos`, `sem_traducao`,
+`falhas_traducao`, `salvos`.
 
 `coleta.servicos.coletar(fonte="todas", dry_run=False, dias=1)` devolve `(resultados, erros)`. Uma fonte que
 falha não impede as outras. `todas` = Hacker News e TabNews.
@@ -152,9 +153,15 @@ falha não impede as outras. `todas` = Hacker News e TabNews.
   prompt trata os textos de terceiros como dados, nunca como instruções.
 - Nos testes (`pytest`), as credenciais do `.env` são ignoradas.
 - Teto de `LIMITE_CARACTERES_TRADUCAO_DIA` caracteres por execução; cache de textos já traduzidos no processo.
-- **Sem tradução, sem publicação:** se a tradução estiver indisponível, falhar ou atingir o teto, o item de outro
-  idioma é salvo com `publicado=False` (rascunho) e conta em `sem_traducao`. Uma falha na tradução não
-  derruba a coleta. O autor decide no painel.
+- **Em lote:** os itens escolhidos de um idioma vão numa só chamada (título e resumo de cada um). Se o modelo
+  devolver uma resposta inválida, tenta item a item. `GEMINI_MODELO` aceita vários modelos separados por
+  vírgula (o próximo é usado se o anterior ficar indisponível). Limite atingido ou servidor ocupado (429, 5xx):
+  até 5 tentativas, com espera crescente ou o `Retry-After` do serviço.
+- **Sem tradução, sem publicação:**
+  - **Sem nenhum provedor configurado:** o item de outro idioma é salvo com `publicado=False` (rascunho) e conta
+    em `sem_traducao`; o autor traduz no painel.
+  - **Com provedor configurado e falha na tradução** (serviço ocupado, limite, teto diário): o item **não é
+    salvo** e conta em `falhas_traducao`. A próxima coleta tenta de novo, e nada fica preso como rascunho.
 
 ### Busca segura de páginas (`coleta.pagina.buscar_resumo(url, session=None)`)
 
@@ -171,7 +178,8 @@ cada redirecionamento; no máximo 3 redirecionamentos; timeout (2 s de conexão,
 - **Avisos por e-mail** para `ALERTA_EMAIL` (sem ele, só registra no log; falha no envio não esconde o erro
   da coleta):
   - “Falha na coleta diária — Bom Dia, Dev”: quais fontes falharam, o erro, o resumo e a data e hora;
-  - “Itens aguardando revisão no Bom Dia, Dev”: quantos itens ficaram como rascunho por falta de tradução.
+  - “Itens aguardando revisão no Bom Dia, Dev”: quantos itens ficaram como rascunho por falta de tradução;
+  - “Tradução indisponível — Bom Dia, Dev”: quantos itens não foram traduzidos nem salvos (a próxima coleta repete).
 - Falhas anteriores ao comando (instalação de dependências, `SECRET_KEY` ausente) não geram esse e-mail; valem
   as notificações de falha do próprio GitHub.
 
@@ -215,7 +223,7 @@ deploy). `seed_demo` carrega o catálogo se ele estiver vazio.
 `config/settings.py` lê `.env` via python-dotenv. **Valor vazio equivale a variável não definida.**
 Variáveis: `DEBUG`, `SECRET_KEY`, `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS`, `DATABASE_URL`, `DATABASE_SSL`,
 `SECURE_SSL_REDIRECT`, `SECURE_HSTS_SECONDS`, `LOG_LEVEL`, `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`,
-`EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS`, `DEFAULT_FROM_EMAIL`, `EMAIL_CONTATO`, `ALERTA_EMAIL`,
+`EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS`, `EMAIL_USE_SSL`, `EMAIL_TIMEOUT`, `DEFAULT_FROM_EMAIL`, `EMAIL_CONTATO`, `ALERTA_EMAIL`,
 `GOOGLE_APPLICATION_CREDENTIALS`, `GEMINI_API_KEY`, `GEMINI_MODELO`, `TRADUCAO_PROVEDOR`,
 `LIMITE_DIARIO_NOTICIAS` (3), `LIMITE_DIARIO_ARTIGOS` (10 por fonte),
 `NOTICIA_CORTE_RELATIVO` (0.5), `DIAS_PRIMEIRA_COLETA` (7) e `LIMITE_CARACTERES_TRADUCAO_DIA` (20000).

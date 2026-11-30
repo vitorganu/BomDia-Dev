@@ -96,3 +96,16 @@ administração se deseja publicá-los.
 O GitHub desativa os workflows agendados de repositórios públicos sem atividade
 por 60 dias. Faça atividade no repositório e confira o estado do workflow para
 reativá-lo, se necessário.
+
+## Problemas comuns
+
+- **Erro 503 ou 429 do Gemini:** o serviço está ocupado ou o limite gratuito foi atingido. A coleta espera e
+  tenta de novo (até 5 vezes por modelo). Se o problema persistir, nenhum item é salvo e você recebe o aviso
+  “Tradução indisponível”; a próxima coleta tenta de novo. Para ter um plano B, coloque mais de um modelo em
+  `GEMINI_MODELO`, separados por vírgula.
+- **Erro 404 ou 400 do Gemini:** o nome do modelo mudou ou a chave está errada. Confira o nome no AI Studio.
+- **E-mail não sai (`SMTPServerDisconnected`):** confira `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USE_TLS` e a senha de
+  app (16 caracteres, sem espaços). Se a porta 587 não funcionar, tente `EMAIL_PORT=465`, `EMAIL_USE_SSL=true`
+  e `EMAIL_USE_TLS=false`. Antivírus com “proteção de e-mail” também pode interferir. Uma falha no envio não
+  interrompe a coleta.
+

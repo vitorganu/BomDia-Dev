@@ -54,12 +54,21 @@ class Command(BaseCommand):
                 f"{rascunhos} item(ns) foram salvos como rascunho por falta de tradução. "
                 "O autor decide se deseja publicá-los no painel de administração.",
             )
+        falhas_traducao = sum(stats.get("falhas_traducao", 0) for stats, _itens in resultados)
+        if falhas_traducao and not options["dry_run"]:
+            _enviar_aviso(
+                "Tradução indisponível — Bom Dia, Dev",
+                f"{falhas_traducao} item(ns) não foram traduzidos e, por isso, não foram salvos. "
+                "A próxima coleta tentará de novo. Se o aviso se repetir, confira a chave e o limite "
+                "do provedor de tradução.",
+            )
         for stats, itens in resultados:
             self.stdout.write(
                 f"{stats['fonte']}: buscados={stats['buscados']}, "
                 f"filtrados={stats['filtrados']}, já existentes={stats['ja_existentes']}, "
                 f"escolhidos={stats['escolhidos']}, traduzidos={stats['traduzidos']}, "
                 f"rascunhos sem tradução={stats.get('sem_traducao', 0)}, "
+                f"falhas na tradução={stats.get('falhas_traducao', 0)}, "
                 f"salvos={stats['salvos']}"
             )
             if stats.get("erro"):
@@ -87,6 +96,7 @@ class Command(BaseCommand):
                 f"{stats['fonte']}: buscados={stats.get('buscados', 0)}, "
                 f"filtrados={stats.get('filtrados', 0)}, já existentes={stats.get('ja_existentes', 0)}, "
                 f"escolhidos={stats.get('escolhidos', 0)}, traduzidos={stats.get('traduzidos', 0)}, "
-                f"rascunhos sem tradução={stats.get('sem_traducao', 0)}, salvos={stats.get('salvos', 0)}"
+                f"rascunhos sem tradução={stats.get('sem_traducao', 0)}, "
+                f"falhas na tradução={stats.get('falhas_traducao', 0)}, salvos={stats.get('salvos', 0)}"
             )
         return linhas or ["Nenhuma fonte foi concluída."]

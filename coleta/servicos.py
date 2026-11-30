@@ -12,7 +12,7 @@ from coleta.coletores.hackernews import ColetorHackerNews
 from coleta.coletores.tabnews import ColetorTabNews, url_http_valida
 from coleta.filtros import categorias_do_item
 from coleta.selecao import selecionar
-from coleta.traducao import traduzir
+from coleta.traducao import provedor_ativo, traduzir
 
 logger = logging.getLogger(__name__)
 
@@ -89,6 +89,66 @@ def _escolher(itens, tipo, fonte, dias):
     return escolhidos
 
 
+def _traduzir_um(item, idioma):
+    try:
+        saidas, ok = traduzir([item.titulo_original, item.resumo_original], idioma)
+    except Exception as erro:
+        logger.warning("Falha ao traduzir %s: %s", item.url_original, erro)
+        return None
+    return tuple(saidas) if ok else None
+
+
+def _traduzir_grupo(pares, idioma):
+    """Traduz todos os itens de um idioma numa só chamada. Devolve (título, resumo) ou None por item."""
+    textos = [texto for item, _cats in pares
+              for texto in (item.titulo_original, item.resumo_original)]
+    try:
+        saidas, ok = traduzir(textos, idioma)
+    except ValueError as erro:  # resposta inválida do modelo: isola o item que atrapalha
+        logger.warning("Lote de tradução recusado (%s); tentando item a item.", erro)
+        return [_traduzir_um(item, idioma) for item, _cats in pares]
+    except Exception as erro:  # serviço fora do ar, limite atingido etc.
+        logger.warning("Falha ao traduzir o lote: %s", erro)
+        return [None] * len(pares)
+    if not ok:
+        return [None] * len(pares)
+    return [(saidas[2 * i], saidas[2 * i + 1]) for i in range(len(pares))]
+
+
+def _traduzir_itens(selecionados, stats):
+    """Traduz os itens escolhidos e devolve os que devem ser salvos.
+
+    - Item em português: não precisa de tradução.
+    - Sem nenhum provedor configurado: o item de outro idioma vai como rascunho e o autor
+      traduz no painel (RG2: o site só publica em português).
+    - Com provedor configurado, uma falha de tradução (serviço ocupado, limite) NÃO salva o
+      item: a próxima coleta tenta de novo, e nada fica preso como rascunho.
+    """
+    configurado = provedor_ativo() is not None
+    a_salvar = []
+    por_idioma = defaultdict(list)
+    for item, categorias in selecionados:
+        if item.idioma_original.lower().startswith("pt"):
+            item.titulo_pt, item.resumo_pt = item.titulo_original, item.resumo_original
+            a_salvar.append((item, categorias))
+        else:
+            por_idioma[item.idioma_original].append((item, categorias))
+    for idioma, pares in por_idioma.items():
+        for (item, categorias), traduzido in zip(pares, _traduzir_grupo(pares, idioma)):
+            if traduzido:
+                item.titulo_pt, item.resumo_pt = traduzido
+                item.traduzido = True
+                stats["traduzidos"] += 1
+                a_salvar.append((item, categorias))
+            elif configurado:
+                stats["falhas_traducao"] += 1
+            else:
+                item.publicado = False
+                stats["sem_traducao"] += 1
+                a_salvar.append((item, categorias))
+    return a_salvar
+
+
 def processar_fonte(nome, dry_run=False, dias=1, coletor=None, buscar_pagina=None):
     fontes = {
         "hackernews": ("Hacker News", "https://news.ycombinator.com", "en", ItemConteudo.Tipo.NOTICIA),
@@ -103,7 +163,7 @@ def processar_fonte(nome, dry_run=False, dias=1, coletor=None, buscar_pagina=Non
     cliente = coletor or (ColetorHackerNews() if nome == "hackernews" else ColetorTabNews())
     coletados = cliente.coletar(dias=dias) if nome == "hackernews" else cliente.coletar()
     stats = {"fonte": nome_fonte, "buscados": len(coletados), "filtrados": 0,
-             "ja_existentes": 0, "escolhidos": 0, "traduzidos": 0, "sem_traducao": 0,
+             "ja_existentes": 0, "escolhidos": 0, "traduzidos": 0, "sem_traducao": 0, "falhas_traducao": 0,
              "salvos": 0}
     candidatos = [(item, categorias_do_item(item)) for item in coletados
                   if url_http_valida(item.url_original)]
@@ -137,27 +197,8 @@ def processar_fonte(nome, dry_run=False, dias=1, coletor=None, buscar_pagina=Non
             except (ValueError, OSError):
                 item.resumo_original = ""
     if not dry_run:
-        for item, _cats in selecionados:
-            if item.idioma_original.lower().startswith("pt"):
-                item.titulo_pt, item.resumo_pt = item.titulo_original, item.resumo_original
-                continue
-            try:
-                textos, traduzido = traduzir(
-                    [item.titulo_original, item.resumo_original], item.idioma_original
-                )
-            except Exception as erro:  # uma falha na tradução não pode perder a coleta
-                logger.warning("Falha ao traduzir %s: %s", item.url_original, erro)
-                textos, traduzido = None, False
-            if traduzido:
-                item.titulo_pt, item.resumo_pt = textos
-                item.traduzido = True
-                stats["traduzidos"] += 1
-            else:
-                # RG2: o site só publica em português. Sem tradução, o item vai como rascunho
-                # e o autor decide no painel de administração.
-                item.publicado = False
-                stats["sem_traducao"] += 1
-        salvos = salvar_itens(selecionados, fonte)
+        a_salvar = _traduzir_itens(selecionados, stats)
+        salvos = salvar_itens(a_salvar, fonte)
         stats["salvos"] = sum(criado for _item, criado in salvos)
     return stats, selecionados
 
@@ -180,5 +221,5 @@ def coletar(fonte="todas", dry_run=False, dias=1):
             erros.append(nome)
             resultados.append(({"fonte": nome, "erro": str(erro), "buscados": 0,
                 "filtrados": 0, "ja_existentes": 0, "escolhidos": 0,
-                "traduzidos": 0, "sem_traducao": 0, "salvos": 0}, []))
+                "traduzidos": 0, "sem_traducao": 0, "falhas_traducao": 0, "salvos": 0}, []))
     return resultados, erros

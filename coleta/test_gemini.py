@@ -114,3 +114,59 @@ def test_teto_diario_impede_a_chamada():
 def test_provedor_ativo(config, esperado):
     with override_settings(**config):
         assert traducao.provedor_ativo() == esperado
+
+
+URL_RESERVA = "https://generativelanguage.googleapis.com/v1beta/models/reserva:generateContent"
+
+
+@responses.activate
+@override_settings(GEMINI_API_KEY="chave-falsa", GEMINI_MODELO="modelo-teste")
+def test_gemini_respeita_o_retry_after(monkeypatch):
+    esperas = []
+    monkeypatch.setattr("coleta.traducao.time.sleep", lambda segundos: esperas.append(segundos))
+    responses.add(responses.POST, URL, json={"error": "ocupado"}, status=503, headers={"Retry-After": "7"})
+    responses.add(responses.POST, URL, json=resposta('["ok"]'), status=200)
+    assert traducao.traduzir(["fine"], "en") == (["ok"], True)
+    assert esperas == [7]
+
+
+@responses.activate
+@override_settings(GEMINI_API_KEY="chave-falsa", GEMINI_MODELO="modelo-teste")
+def test_gemini_usa_esperas_crescentes(monkeypatch):
+    esperas = []
+    monkeypatch.setattr("coleta.traducao.time.sleep", lambda segundos: esperas.append(segundos))
+    for _ in range(3):
+        responses.add(responses.POST, URL, json={"error": "ocupado"}, status=503)
+    responses.add(responses.POST, URL, json=resposta('["ok"]'), status=200)
+    assert traducao.traduzir(["fine"], "en") == (["ok"], True)
+    assert esperas == [5, 15, 30]
+
+
+@responses.activate
+@override_settings(GEMINI_API_KEY="chave-falsa", GEMINI_MODELO="modelo-teste")
+def test_gemini_desiste_depois_de_cinco_tentativas():
+    responses.add(responses.POST, URL, json={"error": "ocupado"}, status=503)
+    with pytest.raises(requests.HTTPError):
+        traducao.traduzir(["fine"], "en")
+    assert len(responses.calls) == 5
+
+
+@responses.activate
+@override_settings(GEMINI_API_KEY="chave-falsa", GEMINI_MODELO="modelo-teste, reserva")
+def test_gemini_usa_o_modelo_de_reserva_quando_o_primeiro_fica_ocupado():
+    responses.add(responses.POST, URL, json={"error": "ocupado"}, status=503)
+    responses.add(responses.POST, URL_RESERVA, json=resposta('["ok"]'), status=200)
+    assert traducao.traduzir(["fine"], "en") == (["ok"], True)
+    urls = [chamada.request.url for chamada in responses.calls]
+    assert urls.count(URL) == 5 and urls.count(URL_RESERVA) == 1
+
+
+@responses.activate
+@override_settings(GEMINI_API_KEY="chave-falsa", GEMINI_MODELO="inexistente, reserva")
+def test_gemini_passa_ao_proximo_modelo_se_o_nome_nao_existe():
+    responses.add(responses.POST,
+                  "https://generativelanguage.googleapis.com/v1beta/models/inexistente:generateContent",
+                  json={"error": "não encontrado"}, status=404)
+    responses.add(responses.POST, URL_RESERVA, json=resposta('["ok"]'), status=200)
+    assert traducao.traduzir(["fine"], "en") == (["ok"], True)
+    assert len(responses.calls) == 2
