@@ -1,6 +1,6 @@
 # Bom Dia, Dev — Documento de Projeto
 
-*Versão revisada do relatório inicial • atualizada em 15 de novembro de 2026 • Itens marcados com [PREMISSA] são sugestões que o autor pode trocar; o que ainda não foi decidido está em “Pendências” (seção 12).*
+*Versão revisada do relatório inicial • atualizada em 21 de novembro de 2026 • Itens marcados com [PREMISSA] são sugestões que o autor pode trocar; o que ainda não foi decidido está em “Pendências” (seção 12).*
 
 ## 1. Visão geral
 
@@ -67,15 +67,16 @@ O site **não copia nem republica textos completos**. Para cada item, exibe some
 
 Isso mantém o site legalmente mais seguro e já combina com o fluxograma original, que mostra “por onde foi publicado”. Esta decisão deve ser revisada com apoio jurídico caso o projeto vire um produto comercial.
 
-### 4.3 Tradução [PREMISSA]
+### 4.3 Tradução (decidido)
 
-- **Escolha: Google Cloud Translation (modelo NMT).** Os primeiros 500.000 caracteres por mês são gratuitos e, acima disso, custa US$ 20 por milhão de caracteres ([preços do Google](https://cloud.google.com/products/translate/pricing)).
+- **Escolha: API Gemini, do Google, no nível gratuito.** A chave é criada em aistudio.google.com, sem faturamento. O Google Cloud Translation foi o plano inicial, mas pediu um pré-pagamento mínimo de R$ 180 para a forma de pagamento do autor (a documentação do Google diz que certas formas de pagamento exigem pré-pagamento, reembolsável ao encerrar a conta). O código continua aceitando o Google Cloud Translation como alternativa (`TRADUCAO_PROVEDOR`).
 - **Só título e resumo são traduzidos**, nunca o artigo completo. Todo item traduzido exibe o aviso “Traduzido automaticamente” e o idioma original, e o texto original fica guardado junto da tradução.
-- **Volume estimado [PREMISSA]:** só o Hacker News vem em inglês, com de 1 a 3 itens por dia. Com uns 400 caracteres de título e resumo por item, são cerca de 1.200 caracteres por dia, ou uns 36.000 por mês, bem dentro da faixa gratuita, mesmo contando a primeira coleta de 7 dias. O TabNews já é em português e não gasta nada. Um teto diário de 20.000 caracteres traduzidos evita que um erro gere custo.
-- **Por que não o DeepL:** a página oficial descreve dois planos de entrada, um Free com 500.000 caracteres por mês e um Developer com 1.000.000 de caracteres no total, que não renova. Não consegui confirmar qual está aberto para contas novas ([DeepL](https://support.deepl.com/hc/en-us/articles/360021200939-DeepL-API-Free)). Se for o Developer, o crédito duraria mais de dois anos neste volume, mas não renova.
-- **Modelo de IA como alternativa futura:** é mais flexível, mas é cobrado por uso desde o primeiro caractere.
-- **Para controlar custo e poder trocar depois:** guardar cada tradução no banco (nunca traduzir o mesmo texto duas vezes), criar um alerta de orçamento na conta do Google Cloud e isolar a tradução em um único módulo do código.
-- **Sem tradução, sem publicação (decidido):** o site só publica em português (RG2). Se a tradução estiver indisponível, falhar ou atingir o teto diário, o item de outro idioma é salvo como **rascunho**, e o autor decide no painel de administração (ação “Publicar”). Uma falha na tradução não impede o resto da coleta.
+- **Como funciona:** os itens escolhidos vão numa só chamada; a resposta é validada (mesma quantidade de textos); o prompt trata o texto de terceiros como dados, nunca como ordens. O modelo padrão é `gemini-3.1-flash-lite`. `GEMINI_MODELO` aceita vários nomes separados por vírgula, e o seguinte é usado se o anterior ficar ocupado. Em caso de limite ou servidor ocupado (429 e 5xx), há até 5 tentativas, com espera de 5 a 45 segundos ou o tempo indicado pelo serviço.
+- **Custo e limites [PREMISSA]:** só o Hacker News vem em inglês, com de 1 a 3 itens por dia (cerca de 1.200 caracteres), o que o nível gratuito cobre com folga. Os limites e os nomes dos modelos mudam com frequência. Um teto diário de 20.000 caracteres traduzidos evita descontrole.
+- **Privacidade:** no nível gratuito, o Google pode usar os textos enviados para melhorar os produtos dele. O site só envia títulos e resumos de conteúdo público.
+- **Sem tradução, sem publicação (decidido):** o site só publica em português (RG2). Sem nenhum provedor configurado, o item de outro idioma é salvo como **rascunho** e o autor o traduz ou publica no painel de administração. Com provedor configurado, se a tradução falhar, o item **não é salvo** e a próxima coleta tenta de novo; nada fica preso como rascunho.
+- **Resultado do teste real:** 17 notícias traduzidas e nenhuma falha. A qualidade foi avaliada pelo autor como ótima, com um único caso de resumo curto demais, que vinha da página de origem e não da tradução.
+- **Alternativas avaliadas:** o DeepL tem planos gratuitos com condições incertas; o Azure Translator e a tradução offline (Argos) não foram avaliados a fundo; traduzir à mão no painel continua possível como plano B.
 
 ### 4.4 Atualização diária
 
@@ -89,14 +90,14 @@ Isso mantém o site legalmente mais seguro e já combina com o fluxograma origin
 
 ### 4.5 Tecnologia sugerida [PREMISSA]
 
-O projeto usa **Python 3.13 com Django**, decisão confirmada na Etapa 0. O autor domina Python e C#, e as duas serviriam, mas o Django já traz login com senha criptografada e recuperação de senha, traz um painel de administração pronto (útil para você moderar sozinho), usa a mesma linguagem do site e do script de coleta e tem biblioteca para o Google Cloud Translation. C# com ASP.NET Core também dá conta, mas não traz painel de administração pronto e as hospedagens gratuitas que encontrei para ele rodam contêineres Docker. Os limites dos planos gratuitos mudam, então confira cada um antes de começar.
+O projeto usa **Python 3.13 com Django**, decisão confirmada na Etapa 0. O autor domina Python e C#, e as duas serviriam, mas o Django já traz login com senha criptografada e recuperação de senha, traz um painel de administração pronto (útil para você moderar sozinho), usa a mesma linguagem do site e do script de coleta e tem bibliotecas e exemplos para as APIs de tradução. C# com ASP.NET Core também dá conta, mas não traz painel de administração pronto e as hospedagens gratuitas que encontrei para ele rodam contêineres Docker. Os limites dos planos gratuitos mudam, então confira cada um antes de começar.
 
 - **Site e servidor:** Python com Django, com páginas HTML geradas no servidor (templates do Django), sem framework de JavaScript.
 - **Login e moderação:** a autenticação e o painel de administração do próprio Django.
 - **Banco de dados:** PostgreSQL gratuito de um provedor como Supabase ou Neon. SQLite não serve aqui, porque hospedagens gratuitas costumam apagar arquivos locais a cada publicação.
 - **Hospedagem do site:** Render, no plano gratuito. O site “dorme” após 15 minutos sem acesso e a primeira visita seguinte leva de 30 a 60 segundos. Os planos gratuitos encolhem com frequência, e o plano pago de entrada da Render custa US$ 7 por mês. O plano gratuito do PythonAnywhere não serve, porque limita o acesso a sites externos.
 - **Coleta diária:** GitHub Actions executando um comando do Django (por exemplo, `python manage.py coletar`) que busca as fontes, traduz e grava no banco.
-- **Tradução:** Google Cloud Translation (seção 4.3).
+- **Tradução:** API Gemini, no nível gratuito (seção 4.3), com o Google Cloud Translation como alternativa.
 - **Ambiente e testes:** `uv` com Python 3.13 (versão fixada em `.python-version`), dependências no `requirements.txt` e testes com `pytest`.
 - **Publicação:** `render.yaml`, `build.sh` e `docs/DEPLOY.md`, com a rota `/saude/` para a verificação de saúde.
 - **E-mail de confirmação e recuperação de senha:** envio por SMTP do Django, com um serviço de e-mail gratuito a escolher.
@@ -214,7 +215,7 @@ Cada requisito foi escrito para ser verificável: dá para testar se foi cumprid
 - **RF18.** Quando a fonte não informar o autor, o sistema deve exibir “Não informado”.
 - **RF19.** O rodapé de todas as páginas deve mostrar o e-mail de contato para pedidos de remoção e os links para os Termos de Uso e a Política de Privacidade (e, na Fase 3, as Regras da Comunidade).
 - **RF20.** Quando a coleta diária falhar, o sistema deve enviar um e-mail de aviso ao autor.
-- **RF21.** Quando um item de outro idioma não puder ser traduzido (tradução indisponível, com falha ou acima do teto diário), o sistema deve salvá-lo como rascunho, sem publicá-lo.
+- **RF21.** Quando um item de outro idioma não puder ser traduzido: sem nenhum provedor de tradução configurado, o sistema deve salvá-lo como rascunho, sem publicá-lo; com provedor configurado, não deve salvá-lo e deve tentar de novo na próxima coleta.
 - **RF22.** A seleção diária deve ignorar itens que já estão no banco e descontar o que a fonte já coletou no dia, para que rodar a coleta mais de uma vez no mesmo dia não ultrapasse os limites.
 - **RF23.** A primeira coleta deve cobrir os últimos 7 dias, com uma consulta por dia e a regra de 1 a 3 notícias por dia.
 
@@ -325,14 +326,14 @@ O verde sobre o fundo escuro tem contraste alto (por volta de 8,7:1 pelos meus c
 | Moderação | O autor, sozinho, no início | Decisão do autor |
 | Remoção de conteúdo | E-mail de contato dedicado | Decisão do autor (seção 4.7) |
 | Textos legais | Rascunhos prontos, a revisar com advogado | Em `docs/legal/` (seção 4.7) |
-| Tradução | Google Cloud Translation (NMT) | A faixa gratuita cobre o volume estimado (seção 4.3) |
+| Tradução | API Gemini (nível gratuito) | O Google Cloud Translation exigia pré-pagamento; o Gemini é gratuito e traduziu bem no teste real (seção 4.3) |
 | Tecnologia | Python 3.13 com Django | Confirmada na Etapa 0; o autor domina Python; login e painel de administração prontos (seção 4.5) |
-| Política de tradução | Sem tradução, o item vira rascunho | O site só publica em português (RG2) |
+| Política de tradução | Sem provedor, o item vira rascunho; com provedor e falha, o item não é salvo e a próxima coleta tenta de novo | O site só publica em português (RG2) |
 | Categorias | 8 categorias e 143 palavras-chave | Aprovadas pelo autor (`docs/CATEGORIAS.md`) |
 
 ## 12. Pendências
 
-As decisões principais estão fechadas e a Fase 1 está em andamento. Faltam estas verificações antes de publicar.
+As decisões principais estão fechadas e a Fase 1 está concluída. Faltam estas verificações antes de publicar.
 
 - [x] Confirmar Python com Django como tecnologia (seção 4.5).
 - [ ] Conferir os termos de uso do TabNews, do Hacker News e dos repositórios de vagas e eventos antes de incluir cada fonte (o Dev.to já foi conferido e ficou de fora).
@@ -342,11 +343,12 @@ As decisões principais estão fechadas e a Fase 1 está em andamento. Faltam es
 - [ ] Decidir se o ícone de salvar (favoritos) entra na Fase 1 (seção 8.1).
 - [ ] Desenhar as páginas de detalhe de vagas e de eventos (as de notícia e de artigo já existem; seção 8.1).
 - [ ] Escolher o provedor do banco (Supabase ou Neon) e o do e-mail.
-- [ ] Criar a conta no Google Cloud e configurar um alerta de orçamento.
+- [x] Criar a chave do Gemini no AI Studio (nível gratuito).
 - [x] Criar o repositório público no GitHub com a licença MIT.
 - [x] Criar o e-mail de contato para pedidos de remoção e de privacidade (contatobomdiadev@gmail.com).
 - [ ] Preencher os campos que ainda faltam nos textos legais (hospedagem, banco, provedor de e-mail e prazos de contas) e levá-los a um advogado.
 - [ ] Conferir domínio e marca de “Bom Dia, Dev” no Registro.br e no INPI.
+- [ ] Opcional: melhorar o resumo das notícias cujas páginas de origem não têm descrição (hoje o resumo pode ficar curto ou vazio).
 - [ ] Planejar as fases em mais detalhe, com o critério de “pronto” de cada uma (a ser feito mais adiante).
 - [ ] Depois da Fase 1: guia de contribuição, código de conduta e backup do banco.
 
@@ -383,3 +385,5 @@ Lidas só em trechos de resultados de busca, então confira antes de usar:
 - [Cronuru: agendamento no GitHub Actions](https://cronuru.com/guides/github-actions-scheduled-workflows)
 - [HN Search, da Algolia (histórico do Hacker News)](https://github.com/algolia/hn-search)
 - [Render: versão do Python](https://render.com/docs/python-version)
+- [Gemini API: preços e nível gratuito](https://ai.google.dev/gemini-api/docs/pricing)
+- [Google Cloud: formas de pagamento e pré-pagamento](https://cloud.google.com/billing/docs/how-to/payment-methods?hl=pt)
