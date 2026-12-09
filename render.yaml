@@ -3,6 +3,7 @@ services:
     name: bom-dia-dev
     runtime: python
     plan: free
+    region: virginia
     buildCommand: "bash build.sh"
     startCommand: "gunicorn config.wsgi:application"
     healthCheckPath: /saude/
