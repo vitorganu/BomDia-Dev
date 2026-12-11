@@ -1,4 +1,5 @@
 import os
+import re
 import sys
 from pathlib import Path
 from urllib.parse import unquote, urlparse
@@ -59,7 +60,22 @@ if PRODUCAO:
     SECURE_HSTS_SECONDS = int(env("SECURE_HSTS_SECONDS", "3600"))
 
 # --- Banco de dados ---
-DATABASE_URL = env("DATABASE_URL")
+
+
+def _url_do_banco(valor):
+    """Aceita a URL pura ou colada com aspas, espaços ou o comando `psql '...'` do painel do Neon."""
+    achado = re.search(r"postgres(?:ql)?://[^\s'\"]+", valor or "")
+    return achado.group(0) if achado else (valor or "").strip().strip("'\"")
+
+
+DATABASE_URL = _url_do_banco(env("DATABASE_URL"))
+if PRODUCAO and not DATABASE_URL.startswith(("postgres://", "postgresql://")):
+    # Sem isso, o projeto cairia em silêncio para um SQLite vazio: o site abriria sem dados,
+    # o login do /admin/ falharia e a coleta diria "no such table".
+    raise ImproperlyConfigured(
+        "DATABASE_URL ausente ou inválida. Em produção ela precisa começar com postgresql:// "
+        "(copie a string de conexão do Neon, sem aspas e sem o comando psql)."
+    )
 DATABASE_SSL = env_bool("DATABASE_SSL", PRODUCAO)  # em produção, exige SSL por padrão
 
 # --- E-mail ---

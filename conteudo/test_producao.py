@@ -25,7 +25,7 @@ def contagens_da_fixture():
 def ambiente_de_producao(**extras):
     """Ambiente de um processo novo, sem DEBUG, para testar a configuração de produção."""
     ambiente = dict(os.environ)
-    ambiente.update({"DEBUG": "false", "SECRET_KEY": "chave-de-teste", "DATABASE_URL": ""})
+    ambiente.update({"DEBUG": "false", "SECRET_KEY": "chave-de-teste", "DATABASE_URL": "postgresql://usuario:senha@localhost:5432/banco"})
     ambiente.update(extras)
     return ambiente
 
@@ -114,3 +114,31 @@ def test_desenvolvimento_nao_redireciona_para_https():
     resultado = importar_configuracao(codigo, ambiente_de_producao(DEBUG="true", SECRET_KEY=""))
     assert resultado.returncode == 0, resultado.stderr
     assert resultado.stdout.split() == ["True", "False"]
+
+
+def test_producao_exige_url_de_postgres():
+    resultado = importar_configuracao("import config.settings", ambiente_de_producao(DATABASE_URL=""))
+    assert resultado.returncode != 0
+    assert "DATABASE_URL" in resultado.stderr
+
+
+@pytest.mark.parametrize("valor", [
+    "postgresql://u:p@h.example/db?sslmode=require",
+    '"postgresql://u:p@h.example/db?sslmode=require"',
+    "'postgresql://u:p@h.example/db?sslmode=require'",
+    "  postgresql://u:p@h.example/db?sslmode=require  ",
+    "psql 'postgresql://u:p@h.example/db?sslmode=require'",
+])
+def test_producao_aceita_a_url_do_neon_colada_de_varios_jeitos(valor):
+    codigo = ("import config.settings as s; d = s.DATABASES['default']; "
+              "print(d['ENGINE'].rsplit('.', 1)[1], d['HOST'], d['NAME'])")
+    resultado = importar_configuracao(codigo, ambiente_de_producao(DATABASE_URL=valor))
+    assert resultado.returncode == 0, resultado.stderr
+    assert resultado.stdout.split() == ["postgresql", "h.example", "db"]
+
+
+@pytest.mark.parametrize("valor", ["sqlite:///db.sqlite3", "texto qualquer"])
+def test_url_que_nao_e_de_postgres_e_recusada_em_producao(valor):
+    resultado = importar_configuracao("import config.settings", ambiente_de_producao(DATABASE_URL=valor))
+    assert resultado.returncode != 0
+    assert "DATABASE_URL" in resultado.stderr

@@ -105,6 +105,10 @@ público, mas os secrets não aparecem para ninguém.
 | `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS`, `DEFAULT_FROM_EMAIL` | **opcionais**: só se quiser o aviso de falha por e-mail (sem eles, o GitHub ainda avisa quando o workflow falha) |
 | `GEMINI_MODELO` | opcional: um ou mais nomes de modelo, separados por vírgula |
 
+**Ao colar a `DATABASE_URL` (na Render e no GitHub):** cole **só o endereço**, que começa com `postgresql://`. Sem
+aspas, sem espaços antes ou depois, sem o comando `psql`. Use a mesma string nos dois lugares. A variável
+`DATABASE_URL_POOLED` não é usada pelo projeto: não precisa criá-la.
+
 Se você vinha recebendo e-mails de falha do GitHub nas últimas manhãs, é porque o agendamento já está ativo e ainda
 faltavam os secrets. Isso para depois deste passo.
 
@@ -142,6 +146,11 @@ atrasar de 30 a 60 minutos.
 
 ## Problemas comuns
 
+- **O site abre vazio, o `/admin/` não aceita a sua senha e o workflow diz `no such table: conteudo_fonte`:** a
+  `DATABASE_URL` da Render ou do GitHub está colada errada (com aspas, com espaço ou com o comando `psql`). O projeto
+  usava um SQLite vazio no lugar do Neon, e o texto “no such table” é justamente o do SQLite. Cole de novo só o endereço
+  `postgresql://...`. Desta versão em diante, o projeto se recusa a iniciar em produção com uma `DATABASE_URL`
+  inválida, e mostra uma mensagem clara em vez de cair em silêncio para o SQLite.
 - **`password authentication failed` ou erro de SSL ao conectar no Neon:** copie a string de novo, confira que não
   tem `-pooler` e que `DATABASE_SSL` é `true`.
 - **O site demora muito na primeira visita:** é a Render e o Neon acordando. É esperado no plano gratuito.
